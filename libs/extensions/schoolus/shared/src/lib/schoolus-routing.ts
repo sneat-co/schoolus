@@ -1,80 +1,15 @@
 import { Route } from '@angular/router';
-// import {AuthGuard} from '../../services/auth-guard.service';
-// import {guardRoute} from '../../utils/guard-route';
 
+// Space-scoped routes for the schoolus (School Portal) extension. This is the
+// first buildable scaffold: a single Home page. Class/timetable/attendance/grade
+// pages will be added here as the MVP lands.
 export const schoolusRoutes: Route[] = [
   {
-    path: 'lists',
-    data: { title: 'Lists' },
-    // canActivate: [AuthGuard],
+    path: 'home',
+    data: { title: 'School Portal' },
     loadComponent: () =>
-      import('./pages/lists/lists-page.component').then(
-        (m) => m.ListsPageComponent,
-      ),
-    // ...guardRoute,
-  },
-  {
-    path: 'list/:listType/:listID',
-    data: { title: 'List' },
-    // canActivate: [AuthGuard],
-    loadComponent: () =>
-      import('./pages/list/list-page.component').then(
-        (m) => m.ListPageComponent,
+      import('./pages/home/schoolus-space-home-page.component').then(
+        (m) => m.SchoolusSpaceHomePageComponent,
       ),
   },
-  // {   // TODO: How not to list dynamic components in routes?
-  // 	path: 'new-list-dialog',
-  // 	loadChildren: () => import('./pages/lists/new-list-dialog.module')
-  // 		.then(m => m.NewListDialogModule),
-  // 	// ...guardRoute,
-  // },
-  // {
-  // 	path: 'list/:id',
-  // 	// canActivate: [AuthGuard],
-  // 	loadChildren: () => import('./pages/list/list.module')
-  // 		.then(m => m.ListPageModule),
-  // },
-  // {
-  // 	path: 'recipe',
-  // 	// canActivate: [AuthGuard],
-  // 	loadChildren: () => import('./pages/list/list.module')
-  // 		.then(m => m.ListPageModule),
-  // },
-  // {
-  // 	path: 'recipe/:id',
-  // 	// canActivate: [AuthGuard],
-  // 	loadChildren: () => import('./pages/list/list.module')
-  // 		.then(m => m.ListPageModule),
-  // },
-  // {
-  // 	path: 'recipes',
-  // 	// canActivate: [AuthGuard],
-  // 	loadChildren: () => import('./pages/list/list.module')
-  // 		.then(m => m.ListPageModule),
-  // },
-  // {
-  // 	path: 'rspv',
-  // 	// canActivate: [AuthGuard],
-  // 	loadChildren: () => import('./pages/list/list.module')
-  // 		.then(m => m.ListPageModule),
-  // },
-  // {
-  // 	path: 'buy',
-  // 	// canActivate: [AuthGuard],
-  // 	loadChildren: () => import('./pages/list/list.module')
-  // 		.then(m => m.ListPageModule),
-  // 	// ...guardRoute,
-  // },
-  // {
-  // 	path: 'do',
-  // 	// canActivate: [AuthGuard],
-  // 	loadChildren: () => import('./pages/list/list.module')
-  // 		.then(m => m.ListPageModule),
-  // 	// ...guardRoute,
-  // },
-  // {
-  // 	path: 'movie-info',
-  // 	loadChildren: () => import('sneat-shared/extensions/schoolus/pages/movie-info/movie-info-page.module')
-  // 		.then(m => m.MovieInfoPageModule),
-  // },
 ];

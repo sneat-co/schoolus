@@ -26,7 +26,7 @@ export const schoolusSpaceRoutes: Route[] = [
       {
         path: '',
         pathMatch: 'full',
-        redirectTo: 'lists',
+        redirectTo: 'home',
       },
       ...schoolusRoutes,
     ],
