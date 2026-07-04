@@ -29,7 +29,7 @@
     </ion-select>
   </ion-item>
 
-  <!-- School Portal home for the selected space. -->
+  <!-- School Portal home (dashboard) for the selected space. -->
   <ion-item
     tappable
     [routerLink]="spacePageUrl('home')"
@@ -38,7 +38,29 @@
     (click)="closeMenu()"
   >
     <ion-icon name="school-outline" slot="start" />
-    <ion-label>School Portal</ion-label>
+    <ion-label>Dashboard</ion-label>
+  </ion-item>
+
+  <ion-item
+    tappable
+    [routerLink]="spacePageUrl('classes')"
+    routerDirection="root"
+    [disabled]="$disabled()"
+    (click)="closeMenu()"
+  >
+    <ion-icon name="easel-outline" slot="start" />
+    <ion-label>Classes</ion-label>
+  </ion-item>
+
+  <ion-item
+    tappable
+    [routerLink]="spacePageUrl('people')"
+    routerDirection="root"
+    [disabled]="$disabled()"
+    (click)="closeMenu()"
+  >
+    <ion-icon name="people-outline" slot="start" />
+    <ion-label>People</ion-label>
   </ion-item>
 
   <sneat-auth-menu-item />
