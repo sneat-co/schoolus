@@ -9,13 +9,12 @@ import {
   doc,
   docData,
   query,
-  setDoc,
   where,
 } from '@angular/fire/firestore';
-import { SneatUserService } from '@sneat/auth-core';
+import { SneatApiService } from '@sneat/api';
 import { IRecord } from '@sneat/data';
 import { ISpaceContext } from '@sneat/space-models';
-import { Observable, from, map } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import {
   IAttendanceRecordDbo,
   ICreateClassRequest,
@@ -34,34 +33,28 @@ import {
 } from '@sneat/extension-schoolus-contract';
 
 // SchoolusService is the concrete implementation of the ISchoolusService
-// contract. For the MVP it reads AND writes the schoolus graph DIRECTLY in
-// Firestore under `/spaces/{spaceID}/ext/schoolus/{collection}` (there is no
-// schoolus Go backend yet). Reads use the modular `collectionData`/`docData`
-// helpers; writes use `setDoc` with an auto-generated document id. The contract
-// is the stable seam: when a Go backend lands, the command methods can be
-// repointed to the HTTP API without touching any page. It is bound to the
-// SCHOOLUS_SERVICE token by provideSchoolusInternal().
+// contract, bound to the SCHOOLUS_SERVICE token by provideSchoolusInternal().
+//
+// READS go DIRECTLY to Firestore under `/spaces/{spaceID}/ext/schoolus/{collection}`
+// via the modular `collectionData`/`docData` helpers — the ecosystem read model
+// (space members have Firestore read access).
+//
+// WRITES go through the schoolus Go backend (`SneatApiService.post('schoolus/…')`),
+// which owns all writes via the Admin SDK — Firestore security rules deny direct
+// client writes to `/spaces/**`. Command and query halves share this one service
+// so the contract stays the single seam for consumers.
 @Injectable()
 export class SchoolusService implements ISchoolusService {
   private readonly fs = inject(Firestore);
-  private readonly userService = inject(SneatUserService);
-
-  // Typed collection ref for WRITES (setDoc wants a DBO-typed ref).
-  private col<T>(spaceID: string, name: string): CollectionReference<T> {
-    return collection(
-      this.fs,
-      'spaces',
-      spaceID,
-      'ext',
-      schoolusExtPath,
-      name,
-    ) as CollectionReference<T>;
-  }
+  private readonly api = inject(SneatApiService);
 
   // Untyped (DocumentData) collection ref for READS, so `idField: 'id'` — which
   // must be a key of the ref's data type — type-checks against DocumentData's
   // string index signature (DBOs carry no `id` field of their own).
-  private readCol(spaceID: string, name: string): CollectionReference<DocumentData> {
+  private readCol(
+    spaceID: string,
+    name: string,
+  ): CollectionReference<DocumentData> {
     return collection(this.fs, 'spaces', spaceID, 'ext', schoolusExtPath, name);
   }
 
@@ -71,14 +64,6 @@ export class SchoolusService implements ISchoolusService {
     id: string,
   ): DocumentReference<DocumentData> {
     return doc(this.readCol(spaceID, name), id);
-  }
-
-  private now(): { seconds: number; nanoseconds: number } {
-    return { seconds: Math.floor(Date.now() / 1000), nanoseconds: 0 };
-  }
-
-  private uid(): string {
-    return this.userService.currentUserID || '';
   }
 
   private watchList<T>(
@@ -93,7 +78,7 @@ export class SchoolusService implements ISchoolusService {
     return collectionData(q, { idField: 'id' }) as Observable<IWithID<T>[]>;
   }
 
-  // --- School profile ---------------------------------------------------------
+  // --- School profile (read) --------------------------------------------------
 
   public watchSchoolProfile(
     space: ISpaceContext,
@@ -126,31 +111,21 @@ export class SchoolusService implements ISchoolusService {
   public createClass(
     request: ICreateClassRequest,
   ): Observable<ISchoolClassContext> {
-    const ref = doc(this.col<ISchoolClassDbo>(request.spaceID, 'classes'));
-    const dbo: ISchoolClassDbo = {
-      title: request.title,
-      academicYearID: request.academicYearID,
-      termID: request.termID,
-      subjectID: request.subjectID,
-      courseID: request.courseID,
-      teacherContactIDs: request.teacherContactIDs ?? [],
-      classroomID: request.classroomID,
-      homeroom: request.homeroom,
-      status: 'active',
-      spaceIDs: [request.spaceID],
-      createdAt: this.now(),
-      createdBy: this.uid(),
-    };
-    return from(setDoc(ref, dbo)).pipe(
-      map(
-        (): ISchoolClassContext => ({
-          id: ref.id,
-          space: { id: request.spaceID },
-          brief: dbo,
-          dbo,
-        }),
-      ),
-    );
+    return this.api
+      .post<{ id: string; dbo: ISchoolClassDbo }>(
+        `${schoolusExtPath}/create_class`,
+        request,
+      )
+      .pipe(
+        map(
+          (r): ISchoolClassContext => ({
+            id: r.id,
+            space: { id: request.spaceID },
+            brief: r.dbo,
+            dbo: r.dbo,
+          }),
+        ),
+      );
   }
 
   // --- Enrolment --------------------------------------------------------------
@@ -169,20 +144,10 @@ export class SchoolusService implements ISchoolusService {
   public enrolStudent(
     request: IEnrolStudentRequest,
   ): Observable<IRecord<IEnrolmentDbo>> {
-    const ref = doc(this.col<IEnrolmentDbo>(request.spaceID, 'enrolments'));
-    const dbo: IEnrolmentDbo = {
-      studentContactID: request.studentContactID,
-      classID: request.classID,
-      academicYearID: request.academicYearID,
-      termID: request.termID,
-      status: 'active',
-      role: 'student',
-      enrolledDate: new Date().toISOString().slice(0, 10),
-      spaceIDs: [request.spaceID],
-      createdAt: this.now(),
-      createdBy: this.uid(),
-    };
-    return from(setDoc(ref, dbo)).pipe(map(() => ({ id: ref.id, dbo })));
+    return this.api.post<IRecord<IEnrolmentDbo>>(
+      `${schoolusExtPath}/enrol_student`,
+      request,
+    );
   }
 
   // --- Attendance -------------------------------------------------------------
@@ -210,28 +175,13 @@ export class SchoolusService implements ISchoolusService {
   public markAttendance(
     request: IMarkAttendanceRequest,
   ): Observable<IRecord<IAttendanceRecordDbo>> {
-    // One record per (lesson, enrolment): a deterministic id makes re-marking an
-    // idempotent overwrite instead of piling up duplicate rows.
-    const id = `${request.lessonID}__${request.enrolmentID}`;
-    const ref = doc(
-      this.col<IAttendanceRecordDbo>(request.spaceID, 'attendance'),
-      id,
+    return this.api.post<IRecord<IAttendanceRecordDbo>>(
+      `${schoolusExtPath}/mark_attendance`,
+      request,
     );
-    const dbo: IAttendanceRecordDbo = {
-      lessonID: request.lessonID,
-      enrolmentID: request.enrolmentID,
-      status: request.status,
-      markedByContactID: request.markedByContactID,
-      ts: Date.now(),
-      note: request.note,
-      spaceIDs: [request.spaceID],
-      createdAt: this.now(),
-      createdBy: this.uid(),
-    };
-    return from(setDoc(ref, dbo)).pipe(map(() => ({ id, dbo })));
   }
 
-  // --- Timetable & grades -----------------------------------------------------
+  // --- Timetable (read) & grades ----------------------------------------------
 
   public getTimetable(
     space: ISpaceContext,
@@ -246,18 +196,9 @@ export class SchoolusService implements ISchoolusService {
   public recordGrade(
     request: IRecordGradeRequest,
   ): Observable<IRecord<IGradeDbo>> {
-    const ref = doc(this.col<IGradeDbo>(request.spaceID, 'grades'));
-    const dbo: IGradeDbo = {
-      assessmentID: request.assessmentID,
-      enrolmentID: request.enrolmentID,
-      value: request.value,
-      scale: request.scale,
-      gradedByContactID: request.gradedByContactID,
-      ts: Date.now(),
-      spaceIDs: [request.spaceID],
-      createdAt: this.now(),
-      createdBy: this.uid(),
-    };
-    return from(setDoc(ref, dbo)).pipe(map(() => ({ id: ref.id, dbo })));
+    return this.api.post<IRecord<IGradeDbo>>(
+      `${schoolusExtPath}/record_grade`,
+      request,
+    );
   }
 }
