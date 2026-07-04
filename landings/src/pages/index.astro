@@ -1,0 +1,291 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ServiceCard from "../components/ServiceCard.astro";
+
+const steps = [
+  {
+    icon: "1️⃣",
+    title: "Create your school",
+    text: "Name it and set your terms. Your school gets its own portal at your-school.school-portal.app in minutes.",
+  },
+  {
+    icon: "2️⃣",
+    title: "Add students, families and teachers",
+    text: "Invite everyone in a few taps. Families and staff get their own secure sign-in.",
+  },
+  {
+    icon: "3️⃣",
+    title: "Build your timetable & take attendance",
+    text: "Set up your weekly timetable and mark attendance from any phone.",
+  },
+  {
+    icon: "4️⃣",
+    title: "Keep everyone in sync",
+    text: "Announcements, messages, documents and fees — all in one place the whole school shares.",
+  },
+];
+
+const why = [
+  { icon: "🏫", title: "One place for the whole school" },
+  { icon: "👨‍👩‍👧", title: "Parents & students always in the loop" },
+  { icon: "⚡", title: "Set up in minutes, no IT team" },
+  { icon: "🔒", title: "You own your data (privacy-first)" },
+];
+---
+
+<BaseLayout>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container">
+      <h1>
+        Your school's own <span class="accent">school portal</span> — everything
+        in one place.
+      </h1>
+      <p class="lede">
+        School Portal is family-first school management software for small
+        academies — students, families, timetable, attendance, messaging and
+        fees in one place. Give your school its own portal at
+        <strong>your-school.school-portal.app</strong>.
+      </p>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="/login">Start your school portal</a>
+        <a class="btn btn-secondary" href="#how-it-works">See how it works</a>
+      </div>
+
+      <p class="microcopy">
+        🏫 Made for language, music & tutoring schools · 📱 Mobile-first · 🔒
+        Privacy-first · 🆓 Free to start
+      </p>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section id="how-it-works" class="section">
+    <div class="container">
+      <div class="text-center section-head">
+        <p class="eyebrow">How it works</p>
+        <h2>Your school portal in four simple steps</h2>
+      </div>
+      <div class="grid grid-4">
+        {steps.map((s) => (
+          <div class="step">
+            <span class="step-icon" aria-hidden="true">{s.icon}</span>
+            <h3>{s.title}</h3>
+            <p>{s.text}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- One portal, three views -->
+  <section id="portals" class="section soft">
+    <div class="container">
+      <div class="text-center section-head">
+        <p class="eyebrow">One portal, three views</p>
+        <h2>A parent portal, student portal and teacher portal in one</h2>
+        <p class="section-sub">
+          Everyone signs in to the same school portal and sees exactly what they
+          need — nothing more, nothing less.
+        </p>
+      </div>
+
+      <div class="grid grid-3">
+        <div class="portal-card">
+          <span class="portal-icon" aria-hidden="true">👨‍👩‍👧</span>
+          <h3>Parent portal</h3>
+          <p>
+            The parent portal keeps families in the loop: timetable,
+            attendance, announcements, messages, documents and fees for every
+            child — on any phone.
+          </p>
+        </div>
+        <div class="portal-card">
+          <span class="portal-icon" aria-hidden="true">🎓</span>
+          <h3>Student portal</h3>
+          <p>
+            The student portal shows each learner their own timetable,
+            classes, homework and messages, so they always know what's next.
+          </p>
+        </div>
+        <div class="portal-card">
+          <span class="portal-icon" aria-hidden="true">🍎</span>
+          <h3>Teacher portal</h3>
+          <p>
+            The teacher portal lets staff take attendance, run their timetable
+            and message families in seconds — no paperwork, no spreadsheets.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section id="features" class="section">
+    <div class="container">
+      <div class="text-center section-head">
+        <p class="eyebrow">What you get</p>
+        <h2>School administration software, without the heavyweight system</h2>
+        <p class="section-sub">
+          A modern school information system for small academies — not a
+          heavyweight K-12 platform you need an IT department to run.
+        </p>
+      </div>
+
+      <div class="grid grid-2 featured">
+        <ServiceCard
+          icon="🗓️"
+          title="Timetable & attendance"
+          examples="Build your weekly timetable and take attendance from any device. Families and students see changes instantly."
+          status="live"
+          href="/login"
+          cta="Start your school portal"
+        />
+        <ServiceCard
+          icon="💬"
+          title="Messaging, documents & fees"
+          examples="Send announcements, message parents, share documents and track fees — the whole school stays in sync in one place."
+          status="live"
+          href="/login"
+          cta="Start your school portal"
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- Why -->
+  <section id="why" class="section soft">
+    <div class="container">
+      <div class="text-center section-head">
+        <p class="eyebrow">Why School Portal</p>
+        <h2>Made for small academies, loved by families</h2>
+      </div>
+      <div class="grid grid-4 why">
+        {why.map((w) => (
+          <div class="why-tile">
+            <span aria-hidden="true">{w.icon}</span>
+            <h3>{w.title}</h3>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Final CTA -->
+  <section class="section cta-band">
+    <div class="container text-center">
+      <h2>Give your school its own portal</h2>
+      <p>
+        Free to start, set up in minutes, and you always own your data. The
+        school portal your students and families will actually use.
+      </p>
+      <a class="btn btn-primary" href="/login">Start your school portal</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .hero {
+    background: linear-gradient(
+      135deg,
+      var(--brand-hero-1) 0%,
+      var(--brand-hero-2) 100%
+    );
+    padding-block: var(--space-5);
+    text-align: center;
+  }
+  .hero h1 {
+    font-size: clamp(2.2rem, 6vw, 3.4rem);
+  }
+  .hero .accent {
+    color: var(--color-accent);
+  }
+  .lede {
+    font-size: 1.15rem;
+    max-width: 56ch;
+    margin-inline: auto;
+    color: var(--brand-ink);
+    opacity: 0.82;
+  }
+  .cta-row {
+    display: flex;
+    gap: var(--space-2);
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: var(--space-3);
+  }
+  .microcopy {
+    margin-top: var(--space-2);
+    margin-bottom: 0;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+  }
+
+  .section-sub {
+    max-width: 56ch;
+    margin-inline: auto;
+    color: var(--color-text-muted);
+  }
+
+  .step {
+    text-align: center;
+    padding: var(--space-2);
+  }
+  .step-icon {
+    font-size: 2rem;
+    display: block;
+  }
+  .step h3 {
+    font-size: 1.1rem;
+    margin-top: 0.4rem;
+  }
+
+  .portal-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--brand-radius);
+    padding: var(--space-3);
+    box-shadow: var(--shadow);
+  }
+  .portal-icon {
+    font-size: 2.2rem;
+  }
+  .portal-card h3 {
+    font-size: 1.2rem;
+    margin: 0.6rem 0 0.3rem;
+  }
+  .portal-card p {
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+    margin: 0;
+  }
+
+  .featured {
+    align-items: stretch;
+    max-width: 880px;
+    margin-inline: auto;
+  }
+
+  .why-tile {
+    background: var(--brand-hero-1);
+    border-radius: var(--brand-radius);
+    padding: var(--space-3);
+    text-align: center;
+  }
+  .why-tile span {
+    font-size: 1.6rem;
+  }
+  .why-tile h3 {
+    font-size: 1rem;
+    margin: 0.4rem 0 0;
+  }
+
+  .cta-band {
+    background: var(--brand-soft);
+    text-align: center;
+  }
+  .cta-band .btn {
+    margin-top: var(--space-1);
+  }
+</style>

@@ -1,0 +1,150 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Language school software — School Portal for language academies"
+  description="Language school software for small academies: one school portal with parent, student and teacher portals for classes, timetable, attendance, messaging and fees. Free to start."
+>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container">
+      <p class="eyebrow">Language school software</p>
+      <h1>
+        <span class="accent">Language school software</span> your students &
+        families will actually use.
+      </h1>
+      <p class="lede">
+        School Portal is family-first language school software for small
+        academies — group and one-to-one classes, timetable, attendance,
+        messaging and fees in one place. Every school gets its own portal at
+        <strong>your-school.school-portal.app</strong>.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="/login">Start your school portal</a>
+        <a class="btn btn-secondary" href="/#how-it-works">See how it works</a>
+      </div>
+      <p class="microcopy">📱 Mobile-first · 🔒 Privacy-first · 🆓 Free to start</p>
+    </div>
+  </section>
+
+  <!-- Built for language schools -->
+  <section class="section">
+    <div class="container">
+      <div class="text-center section-head">
+        <p class="eyebrow">Built for language schools</p>
+        <h2>Everything a language academy needs, nothing it doesn't</h2>
+        <p class="section-sub">
+          A modern school information system for language schools — not a
+          heavyweight platform that needs an IT team to run.
+        </p>
+      </div>
+      <div class="grid grid-3">
+        <div class="portal-card">
+          <span class="portal-icon" aria-hidden="true">🗓️</span>
+          <h3>Timetable & attendance</h3>
+          <p>
+            Build weekly class schedules for every level and take attendance
+            from any phone.
+          </p>
+        </div>
+        <div class="portal-card">
+          <span class="portal-icon" aria-hidden="true">💬</span>
+          <h3>Messaging & documents</h3>
+          <p>
+            Send announcements, message parents and share course materials — the
+            whole school stays in sync.
+          </p>
+        </div>
+        <div class="portal-card">
+          <span class="portal-icon" aria-hidden="true">💳</span>
+          <h3>Fees made simple</h3>
+          <p>
+            Track term and course fees so families always know what's due — no
+            spreadsheets.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Three portals -->
+  <section class="section soft">
+    <div class="container">
+      <div class="text-center section-head">
+        <p class="eyebrow">One portal, three views</p>
+        <h2>Parent portal, student portal and teacher portal</h2>
+        <p class="section-sub">
+          The parent portal keeps families in the loop, the student portal shows
+          each learner their classes, and the teacher portal lets tutors take
+          attendance and message families in seconds.
+        </p>
+      </div>
+      <div class="text-center">
+        <a class="btn btn-primary" href="/login">Start your school portal</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .hero {
+    background: linear-gradient(
+      135deg,
+      var(--brand-hero-1) 0%,
+      var(--brand-hero-2) 100%
+    );
+    padding-block: var(--space-5);
+    text-align: center;
+  }
+  .hero h1 {
+    font-size: clamp(2rem, 5.5vw, 3.2rem);
+  }
+  .hero .accent {
+    color: var(--color-accent);
+  }
+  .lede {
+    font-size: 1.15rem;
+    max-width: 56ch;
+    margin-inline: auto;
+    color: var(--brand-ink);
+    opacity: 0.82;
+  }
+  .cta-row {
+    display: flex;
+    gap: var(--space-2);
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: var(--space-3);
+  }
+  .microcopy {
+    margin-top: var(--space-2);
+    margin-bottom: 0;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+  }
+  .section-sub {
+    max-width: 56ch;
+    margin-inline: auto;
+    color: var(--color-text-muted);
+  }
+  .portal-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--brand-radius);
+    padding: var(--space-3);
+    box-shadow: var(--shadow);
+  }
+  .portal-icon {
+    font-size: 2.2rem;
+  }
+  .portal-card h3 {
+    font-size: 1.2rem;
+    margin: 0.6rem 0 0.3rem;
+  }
+  .portal-card p {
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+    margin: 0;
+  }
+</style>
