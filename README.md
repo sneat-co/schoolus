@@ -15,7 +15,7 @@ forked.
 - **Tenant = a Sneat Space.** Each school is one Space; `<school>.school-portal.app`
   resolves the subdomain to a `spaceID`. Data is per-space at
   `/spaces/{spaceID}/ext/schoolus/...` (Firestore via dalgo).
-- **Contract surface:** [`sneat-co/schoolus-contract`](https://github.com/sneat-co/schoolus-contract)
+- **Contract surface:** [`sneat-co/ext-schoolus`](https://github.com/sneat-co/ext-schoolus)
   (public — TypeSpec + Go DTOs).
 - **Specs:** [`backstage/spec/ideas/school-portal.md`](https://github.com/sneat-co/backstage/blob/main/spec/ideas/school-portal.md)
   and the [`school-portal/` feature tree](https://github.com/sneat-co/backstage/tree/main/spec/features/school-portal).
