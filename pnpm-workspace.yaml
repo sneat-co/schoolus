@@ -1,3 +1,6 @@
+packages:
+  - '.'
+
 overrides:
   # Dedup @sneat/* to a single version so extension packages that peer-pin older
   # ranges (e.g. contactus-internal peers @sneat/core ^0.12) don't pull duplicate
