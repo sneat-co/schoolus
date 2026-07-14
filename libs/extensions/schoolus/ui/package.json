@@ -1,5 +1,5 @@
 {
-  "name": "@sneat/extension-schoolus-shared",
+  "name": "@sneat/extension-schoolus-ui",
   "version": "0.0.2",
   "publishConfig": {
     "access": "public"

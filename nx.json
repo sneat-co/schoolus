@@ -93,9 +93,8 @@
   },
   "release": {
     "projects": [
-      "ext-schoolus-contract",
-      "ext-schoolus-internal",
-      "ext-schoolus-shared"
+      "ext-schoolus-runtime",
+      "ext-schoolus-ui"
     ],
     "projectsRelationship": "independent",
     "docker": {

@@ -8,7 +8,7 @@ import {
 } from '@sneat/app';
 import type { SneatApp } from '@sneat/core';
 import { authRoutes } from '@sneat/auth-ui';
-import { provideSchoolusInternal } from '@sneat/extension-schoolus-internal';
+import { provideSchoolus } from '@sneat/extension-schoolus';
 import { App } from './app/app';
 import { appRoutes } from './app/app.routes';
 import { schoolusAppEnvironmentConfig } from './environments/environment';
@@ -19,7 +19,7 @@ bootstrapApplication(App, {
     ...getStandardSneatProviders(schoolusAppEnvironmentConfig),
     // Bind the template contract token (SCHOOLUS_SERVICE) to its concrete
     // implementation. The app is the composition root and may wire -internal.
-    ...provideSchoolusInternal(),
+    ...provideSchoolus(),
     // `as SneatApp`: the template's placeholder appId isn't in @sneat/core's
     // SneatApp union yet. Remove the cast once @sneat/core allows any string
     // (or once the renamed app's id is registered).

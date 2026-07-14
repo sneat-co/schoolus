@@ -16,7 +16,7 @@ forked.
   resolves the subdomain to a `spaceID`. Data is per-space at
   `/spaces/{spaceID}/ext/schoolus/...` (Firestore via dalgo).
 - **Contract surface:** [`sneat-co/ext-schoolus`](https://github.com/sneat-co/ext-schoolus)
-  (public — TypeSpec + Go DTOs).
+  (public — TypeSpec, Go DTOs, and `@sneat/extension-schoolus-contract`).
 - **Specs:** [`backstage/spec/ideas/school-portal.md`](https://github.com/sneat-co/backstage/blob/main/spec/ideas/school-portal.md)
   and the [`school-portal/` feature tree](https://github.com/sneat-co/backstage/tree/main/spec/features/school-portal).
 
@@ -27,9 +27,8 @@ apps/
   schoolus-app/         # the Ionic app (composition root)
   schoolus-app-e2e/     # Playwright e2e
 libs/extensions/schoolus/
-  contract/             # @sneat/extension-schoolus-contract — tokens & the school domain model
-  internal/             # @sneat/extension-schoolus-internal  — service impls + provideSchoolusInternal()
-  shared/               # @sneat/extension-schoolus-shared    — pages/components
+  runtime/              # @sneat/extension-schoolus — service implementations + providers
+  ui/                   # @sneat/extension-schoolus-ui — pages and components
 landings/               # static Astro marketing site (school-portal.app) — see docs/HOSTING.md
 ```
 
@@ -64,4 +63,4 @@ This is a **Sneat extension** — build it against the shared platform standards
 - [Sneat extension standards](https://github.com/sneat-co/sneat-libs/blob/main/docs/extension-standards/README.md)
 - [Frontend UX standards](https://github.com/sneat-co/sneat-specs/blob/main/standards/frontend-ux/README.md)
 - [Extension library architecture](https://github.com/sneat-co/sneat-libs/blob/main/spec/features/extension-library-architecture/README.md)
-  — the contract/shared/internal three-lib convention `schoolus` follows.
+  — public contracts are separate from private runtime and UI code.

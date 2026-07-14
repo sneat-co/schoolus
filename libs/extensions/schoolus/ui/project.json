@@ -1,7 +1,7 @@
 {
-  "name": "ext-schoolus-internal",
+  "name": "ext-schoolus-ui",
   "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
-  "sourceRoot": "libs/extensions/schoolus/internal/src",
+  "sourceRoot": "libs/extensions/schoolus/ui/src",
   "prefix": "lib",
   "projectType": "library",
   "release": {
@@ -14,8 +14,8 @@
     }
   },
   "tags": [
-    "type:internal",
-    "scope:schoolus"
+    "layer:ui",
+    "domain:schoolus"
   ],
   "targets": {
     "build": {
@@ -24,12 +24,12 @@
         "{workspaceRoot}/dist/{projectRoot}"
       ],
       "options": {
-        "project": "libs/extensions/schoolus/internal/ng-package.json",
-        "tsConfig": "libs/extensions/schoolus/internal/tsconfig.lib.json"
+        "project": "libs/extensions/schoolus/ui/ng-package.json",
+        "tsConfig": "libs/extensions/schoolus/ui/tsconfig.lib.json"
       },
       "configurations": {
         "production": {
-          "tsConfig": "libs/extensions/schoolus/internal/tsconfig.lib.prod.json"
+          "tsConfig": "libs/extensions/schoolus/ui/tsconfig.lib.prod.json"
         },
         "development": {}
       },
@@ -38,13 +38,6 @@
     "nx-release-publish": {
       "options": {
         "packageRoot": "dist/{projectRoot}"
-      }
-    },
-    "test": {
-      "executor": "@nx/angular:unit-test",
-      "options": {
-        "watch": false,
-        "runnerConfig": "libs/extensions/schoolus/internal/vitest.config.ts"
       }
     },
     "lint": {

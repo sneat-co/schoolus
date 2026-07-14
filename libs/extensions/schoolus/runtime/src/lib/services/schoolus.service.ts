@@ -20,7 +20,7 @@ import {
 // SchoolusService is the concrete implementation of the ISchoolusService
 // contract. It is a thin orchestrator that forwards each command to the
 // schoolus backend via SneatApiService and returns the typed response.
-// It is bound to the SCHOOLUS_SERVICE token by provideSchoolusInternal().
+// It is bound to the SCHOOLUS_SERVICE token by provideSchoolus().
 @Injectable()
 export class SchoolusService implements ISchoolusService {
   private readonly sneatApiService = inject(SneatApiService);

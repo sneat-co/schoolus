@@ -2,7 +2,7 @@ import { Route } from '@angular/router';
 import {
   schoolusRoutes,
   SchoolusSpaceMenuComponent,
-} from '@sneat/extension-schoolus-shared';
+} from '@sneat/extension-schoolus-ui';
 import { SpaceComponentBaseParams } from '@sneat/space-components';
 
 // Thin, schoolus-only space shell. It provides SpaceComponentBaseParams (which

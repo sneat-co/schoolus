@@ -6,7 +6,7 @@ import {
 
 // Provides the template UI-state service. The concrete ListService is no longer
 // provided here — it is bound to the SCHOOLUS_SERVICE contract token by
-// provideSchoolusInternal() at app bootstrap (the app is the composition root).
+// provideSchoolus() at app bootstrap (the app is the composition root).
 @NgModule({
   providers: [
     {
