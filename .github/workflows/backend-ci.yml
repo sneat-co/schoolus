@@ -1,0 +1,38 @@
+name: Backend CI
+
+on:
+  pull_request:
+    paths:
+      - backend/**
+      - .github/workflows/backend-ci.yml
+  push:
+    branches: [main]
+    paths:
+      - backend/**
+      - .github/workflows/backend-ci.yml
+
+jobs:
+  architecture:
+    name: Architecture guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reject forbidden implementation dependencies
+        run: |
+          ! rg -n 'github\.com/sneat-co/sneat-go(?:/|"|$)' backend
+          ! rg -n 'github\.com/bots-go-framework/' backend
+          ! rg -n 'github\.com/sneat-co/(?:[^/]+|ext-[^/]+)/backend' backend \
+            --glob '*.go' \
+            -g '!backend/go.mod' \
+            | rg -v 'github\.com/sneat-co/schoolus/backend'
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.1'
+      - run: go test ./...
