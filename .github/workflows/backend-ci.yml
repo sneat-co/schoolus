@@ -20,20 +20,37 @@ jobs:
       - name: Reject forbidden implementation dependencies
         shell: bash
         run: |
-          set -o pipefail
+          set -euo pipefail
 
-          if rg -n 'github\.com/sneat-co/sneat-go(?:/|"|$)|github\.com/(?:bots-go-framework|strongo)/(?:bots-framework|botsfw)' backend \
-            --glob '*.go' --glob 'go.mod'; then
+          set +e
+          forbidden_host="$(git grep -n -E \
+            'github\.com/sneat-co/sneat-go(/|"|$)|github\.com/bots-go-framework/|github\.com/strongo/(bots-framework|botsfw)' \
+            -- 'backend/**/*.go' backend/go.mod 2>&1)"
+          scan_status=$?
+          set -e
+          if (( scan_status > 1 )); then
+            echo "$forbidden_host"
+            exit "$scan_status"
+          fi
+          if (( scan_status == 0 )); then
+            echo "$forbidden_host"
             echo "Sneat-Go and bot-framework dependencies are forbidden in Schoolus backend."
             exit 1
           fi
 
-          violations="$(
-            rg -n -o 'github\.com/sneat-co/[a-z0-9-]+/backend' backend \
-              --glob '*.go' --glob 'go.mod' \
-              | grep -Ev 'github\.com/sneat-co/(schoolus|ext-[a-z0-9-]+)/backend' \
-              || true
-          )"
+          set +e
+          backend_imports="$(git grep -n -E \
+            'github\.com/sneat-co/[a-z0-9-]+/backend' \
+            -- 'backend/**/*.go' backend/go.mod 2>&1)"
+          scan_status=$?
+          set -e
+          if (( scan_status > 1 )); then
+            echo "$backend_imports"
+            exit "$scan_status"
+          fi
+          violations="$(printf '%s\n' "$backend_imports" \
+            | grep -Ev 'github\.com/sneat-co/(schoolus|ext-[a-z0-9-]+)/backend' \
+            || true)"
           if [[ -n "$violations" ]]; then
             echo "Extension implementation imports are forbidden; use ext-<id>/backend contracts or injected ports."
             echo "$violations"
@@ -52,4 +69,5 @@ jobs:
       GOPRIVATE: github.com/sneat-co
       goprivate_git_host: github.com/sneat-co
       tag_prefix: backend/v
-      min_test_coverage_percent: 39
+      # Measured post-extraction at 42.4%. This floor may only increase.
+      min_test_coverage_percent: 42
