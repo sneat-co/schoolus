@@ -68,7 +68,10 @@ func EnrolStudent(ctx facade.ContextWithUser, request EnrolStudentRequest) (resp
 			if err := dbo.Validate(); err != nil {
 				return fmt.Errorf("new enrolment is not valid: %w", err)
 			}
-			entry := dal4schoolus.NewEnrolmentEntry(request.SpaceID, "", dbo)
+			entry, err := dal4schoolus.NewGeneratedEnrolmentEntry(ctx, tx, request.SpaceID, dbo)
+			if err != nil {
+				return fmt.Errorf("failed to generate enrolment id: %w", err)
+			}
 			if err := tx.Insert(ctx, entry.Record); err != nil {
 				return fmt.Errorf("failed to insert enrolment record: %w", err)
 			}

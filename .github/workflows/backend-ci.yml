@@ -16,23 +16,40 @@ jobs:
     name: Architecture guard
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Reject forbidden implementation dependencies
+        shell: bash
         run: |
-          ! rg -n 'github\.com/sneat-co/sneat-go(?:/|"|$)' backend
-          ! rg -n 'github\.com/bots-go-framework/' backend
-          ! rg -n 'github\.com/sneat-co/(?:[^/]+|ext-[^/]+)/backend' backend \
-            --glob '*.go' \
-            -g '!backend/go.mod' \
-            | rg -v 'github\.com/sneat-co/schoolus/backend'
-  test:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v6
-        with:
-          go-version: '1.26.1'
-      - run: go test ./...
+          set -o pipefail
+
+          if rg -n 'github\.com/sneat-co/sneat-go(?:/|"|$)|github\.com/(?:bots-go-framework|strongo)/(?:bots-framework|botsfw)' backend \
+            --glob '*.go' --glob 'go.mod'; then
+            echo "Sneat-Go and bot-framework dependencies are forbidden in Schoolus backend."
+            exit 1
+          fi
+
+          violations="$(
+            rg -n -o 'github\.com/sneat-co/[a-z0-9-]+/backend' backend \
+              --glob '*.go' --glob 'go.mod' \
+              | grep -Ev 'github\.com/sneat-co/(schoolus|ext-[a-z0-9-]+)/backend' \
+              || true
+          )"
+          if [[ -n "$violations" ]]; then
+            echo "Extension implementation imports are forbidden; use ext-<id>/backend contracts or injected ports."
+            echo "$violations"
+            exit 1
+          fi
+
+  backend:
+    needs: architecture
+    uses: strongo/cicd/.github/workflows/workflow.yml@main
+    permissions:
+      contents: write
+    secrets:
+      GH_TOKEN: ${{ secrets.SNEAT_CI_READWRITE_TOKEN }}
+    with:
+      working_directory: backend
+      GOPRIVATE: github.com/sneat-co
+      goprivate_git_host: github.com/sneat-co
+      tag_prefix: backend/v
+      min_test_coverage_percent: 39

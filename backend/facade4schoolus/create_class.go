@@ -95,7 +95,10 @@ func createClassTx(
 	if err = dbo.Validate(); err != nil {
 		return fmt.Errorf("new class is not valid: %w", err)
 	}
-	entry := dal4schoolus.NewClassEntry(request.SpaceID, "", dbo)
+	entry, err := dal4schoolus.NewGeneratedClassEntry(ctx, tx, request.SpaceID, dbo)
+	if err != nil {
+		return fmt.Errorf("failed to generate class id: %w", err)
+	}
 	if err = tx.Insert(ctx, entry.Record); err != nil {
 		return fmt.Errorf("failed to insert class record: %w", err)
 	}

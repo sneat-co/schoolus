@@ -72,7 +72,10 @@ func RecordGrade(ctx facade.ContextWithUser, request RecordGradeRequest) (respon
 			if err := dbo.Validate(); err != nil {
 				return fmt.Errorf("grade record is not valid: %w", err)
 			}
-			entry := dal4schoolus.NewGradeEntry(request.SpaceID, "", dbo)
+			entry, err := dal4schoolus.NewGeneratedGradeEntry(ctx, tx, request.SpaceID, dbo)
+			if err != nil {
+				return fmt.Errorf("failed to generate grade id: %w", err)
+			}
 			if err := tx.Insert(ctx, entry.Record); err != nil {
 				return fmt.Errorf("failed to insert grade record: %w", err)
 			}
