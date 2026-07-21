@@ -59,7 +59,9 @@ jobs:
 
   backend:
     needs: architecture
-    uses: strongo/cicd/.github/workflows/workflow.yml@main
+    # Pin the last known-good shared workflow revision: newer main currently
+    # references an action outside this repository's selected-actions allowlist.
+    uses: strongo/cicd/.github/workflows/workflow.yml@63952f8f48296bf5cbce9c91be579827b7b9cd06
     permissions:
       contents: write
     secrets:

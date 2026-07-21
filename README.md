@@ -40,7 +40,7 @@ infrastructure. Schoolus backend must not import Sneat-Go, bot frameworks, or
 another extension's concrete implementation; cross-extension collaboration uses
 published `ext-<id>/backend` contracts or injected ports.
 
-Its backend CI runs the shared Standard Go workflow with a **39% minimum total
+Its backend CI runs the shared Standard Go workflow with a **42% minimum total
 test coverage**. This is a non-decreasing regression baseline: raise it when
 coverage increases, and do not lower it to accommodate new code.
 
