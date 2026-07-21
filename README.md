@@ -23,6 +23,7 @@ forked.
 ## Layout
 
 ```
+backend/                 # Go implementation: HTTP, facades, DAL and persistence models
 apps/
   schoolus-app/         # the Ionic app (composition root)
   schoolus-app-e2e/     # Playwright e2e
@@ -31,6 +32,17 @@ libs/extensions/schoolus/
   ui/                   # @sneat/extension-schoolus-ui — pages and components
 landings/               # static Astro marketing site (school-portal.app) — see docs/HOSTING.md
 ```
+
+The Go implementation module is
+[`github.com/sneat-co/schoolus/backend`](backend/README.md). Sneat-Go is only its
+composition root: it registers Schoolus routes and supplies host-level
+infrastructure. Schoolus backend must not import Sneat-Go, bot frameworks, or
+another extension's concrete implementation; cross-extension collaboration uses
+published `ext-<id>/backend` contracts or injected ports.
+
+Its backend CI runs the shared Standard Go workflow with a **42% minimum total
+test coverage**. This is a non-decreasing regression baseline: raise it when
+coverage increases, and do not lower it to accommodate new code.
 
 ## Develop
 
