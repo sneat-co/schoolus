@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/dal-go/dalgo/dal"
-	"github.com/dal-go/dalgo/update"
+	"github.com/dal-go/record/update"
 	"github.com/sneat-co/schoolus/backend/dal4schoolus"
 	"github.com/sneat-co/schoolus/backend/dbo4schoolus"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dto4spaceus"
