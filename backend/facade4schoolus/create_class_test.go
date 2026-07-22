@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/dal-go/dalgo/dal"
+	"github.com/dal-go/record"
 	"github.com/sneat-co/schoolus/backend/const4schoolus"
 	"github.com/sneat-co/schoolus/backend/dal4schoolus"
 	"github.com/sneat-co/schoolus/backend/dbo4schoolus"
@@ -109,7 +110,7 @@ type failingInsertTx struct {
 	err error
 }
 
-func (v *failingInsertTx) Insert(context.Context, dal.Record, ...dal.InsertOption) error {
+func (v *failingInsertTx) Insert(context.Context, record.Record, ...dal.InsertOption) error {
 	return v.err
 }
 

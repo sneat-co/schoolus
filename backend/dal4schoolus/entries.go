@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/dal-go/dalgo/dal"
-	"github.com/dal-go/dalgo/record"
+	"github.com/dal-go/record"
 	"github.com/sneat-co/schoolus/backend/const4schoolus"
 	"github.com/sneat-co/schoolus/backend/dbo4schoolus"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dal4spaceus"
@@ -14,7 +14,7 @@ import (
 
 // itemKey builds the Firestore key for an item in a schoolus collection. An empty
 // id yields an incomplete key (Firestore auto-assigns the id on Insert).
-func itemKey(spaceID coretypes.SpaceID, collection, id string) *dal.Key {
+func itemKey(spaceID coretypes.SpaceID, collection, id string) *record.Key {
 	if id == "" {
 		return dbo4spaceus.NewSpaceModuleItemIncompleteKey[string](spaceID, const4schoolus.ExtensionID, collection)
 	}

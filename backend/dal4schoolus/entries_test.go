@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/dal-go/dalgo/dal"
+	"github.com/dal-go/record"
 	"github.com/sneat-co/schoolus/backend/const4schoolus"
 	"github.com/sneat-co/schoolus/backend/dbo4schoolus"
 	"github.com/sneat-co/sneat-go-core/coretypes"
@@ -91,18 +92,18 @@ func TestGeneratedEntriesAllocateCompleteKeys(t *testing.T) {
 }
 
 type keyCarrier interface {
-	Key() *dal.Key
+	Key() *record.Key
 }
 
 type freeIDTx struct {
 	dal.ReadwriteTransaction
 }
 
-func (*freeIDTx) Exists(context.Context, *dal.Key) (bool, error) {
+func (*freeIDTx) Exists(context.Context, *record.Key) (bool, error) {
 	return false, nil
 }
 
-func assertSchoolusParents(t *testing.T, key *dal.Key, spaceID coretypes.SpaceID) {
+func assertSchoolusParents(t *testing.T, key *record.Key, spaceID coretypes.SpaceID) {
 	t.Helper()
 	module := key.Parent()
 	if module == nil {
