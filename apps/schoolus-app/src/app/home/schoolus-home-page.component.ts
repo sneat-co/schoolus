@@ -1,8 +1,11 @@
 import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
+  IonButton,
   IonButtons,
   IonContent,
   IonHeader,
+  IonIcon,
   IonMenuButton,
   IonTitle,
   IonToolbar,
@@ -23,6 +26,9 @@ import { SpaceService } from '@sneat/space-services';
     IonContent,
     IonButtons,
     IonMenuButton,
+    IonButton,
+    IonIcon,
+    RouterLink,
     SpacesCardComponent,
   ],
   // SpaceService and UserRequiredFieldsService are @Injectable() (not
@@ -40,6 +46,12 @@ import { SpaceService } from '@sneat/space-services';
     </ion-header>
     <ion-content class="ion-padding">
       <sneat-spaces-card />
+      <!-- The entry point into registration. Without it the /register page is
+           an orphan, which the screen-flow standard treats as unfinished. -->
+      <ion-button expand="block" fill="outline" routerLink="/register">
+        <ion-icon name="add-outline" slot="start" />
+        Register a school
+      </ion-button>
     </ion-content>
   `,
 })
