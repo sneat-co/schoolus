@@ -15,7 +15,6 @@ import {
   IonItem,
   IonLabel,
   IonList,
-  IonMenuButton,
   IonNote,
   IonSpinner,
   IonTitle,
@@ -50,7 +49,6 @@ import {
     IonToolbar,
     IonTitle,
     IonButtons,
-    IonMenuButton,
     IonContent,
     IonCard,
     IonCardHeader,
@@ -66,15 +64,24 @@ import {
     IonSpinner,
   ],
   template: `
+    <!-- Focused mode: no side menu, no menu button (the app shell collapses
+         the split pane for /register). The header wears the product wordmark
+         linking back to the landing, so the page reads as a continuation of
+         school-portal.app rather than a screen deep inside the app. -->
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-menu-button />
+        <ion-title>
+          <a class="wordmark" href="https://school-portal.app">School<span>Portal</span></a>
+        </ion-title>
+        <ion-buttons slot="end">
+          <ion-button fill="clear" size="small" href="https://school-portal.app">
+            Back to site
+          </ion-button>
         </ion-buttons>
-        <ion-title>Register a school</ion-title>
       </ion-toolbar>
     </ion-header>
     <ion-content class="ion-padding">
+      <div class="focused">
       @if (existing().length) {
         <ion-card>
           <ion-card-header>
@@ -157,7 +164,23 @@ import {
           </ion-button>
         </ion-card-content>
       </ion-card>
+      </div>
     </ion-content>
+  `,
+  styles: `
+    .focused {
+      max-width: 36rem;
+      margin: 0 auto;
+      padding-top: 1.5rem;
+    }
+    .wordmark {
+      color: var(--ion-text-color);
+      text-decoration: none;
+      font-weight: 700;
+    }
+    .wordmark span {
+      color: var(--ion-color-primary);
+    }
   `,
 })
 export class RegisterSchoolPageComponent {
