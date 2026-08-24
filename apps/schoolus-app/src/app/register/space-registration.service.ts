@@ -3,7 +3,7 @@ import { SneatApiService } from '@sneat/api';
 import { Observable, map } from 'rxjs';
 
 /**
- * The extension id School Portal registers Spaces under. The backend reads it
+ * The extension id school-portal.app registers Spaces under. The backend reads it
  * to find this product's registration profile, which supplies the space type
  * (`company`) and the slug namespace — so the client never names either, and
  * cannot ask for a kind of Space this product does not own.
@@ -32,7 +32,7 @@ export interface IRegisterSchoolRequest {
 
 export interface IRegisteredSchool {
   readonly spaceID: string;
-  /** The school's module markers — contains `schoolus` after registering. */
+  /** The school's module markers — contains `communitycentrum` after registering. */
   readonly modules: readonly string[];
   readonly publicSlug?: string;
 }
@@ -49,9 +49,9 @@ interface IListManageableResponse {
 }
 
 /**
- * Registers schools through the platform's unified space-registration
+ * Registers community schools through the platform's unified space-registration
  * endpoints, shared by every Sneat product (school-portal.app, gametable.space,
- * noticeboard.cc, sneat.club). School Portal owns no registration logic of its
+ * noticeboard.cc, sneat.club). NoticeBoard owns no registration logic of its
  * own — only which fields a school is asked for.
  */
 @Injectable({ providedIn: 'root' })
@@ -60,7 +60,7 @@ export class SpaceRegistrationService {
 
   /**
    * Registers a school. One call creates the Space, records the
-   * `schoolus` module marker on it, stores the country and claims the
+   * `communitycentrum` module marker on it, stores the country and claims the
    * public slug.
    */
   public registerSchool(
@@ -89,24 +89,4 @@ export class SpaceRegistrationService {
   }
 }
 
-/**
- * Mints the id that makes one registration attempt idempotent.
- *
- * It must be created when the form is opened, not when it is submitted: an id
- * minted at submit time is new on every attempt, so a double submit registers
- * two schools — which is exactly what a stable id exists to prevent.
- */
-export function newRegistrationRequestId(): string {
-  return `schoolus-school-${globalThis.crypto.randomUUID()}`;
-}
 
-/** Turns a school name into a candidate public slug. */
-export function slugifySchoolName(name: string): string {
-  return name
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 60);
-}
