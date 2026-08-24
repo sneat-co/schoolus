@@ -53,3 +53,11 @@ onlyBuiltDependencies:
   - nx
   - protobufjs
   - unrs-resolver
+
+# The runtime lib declares only peerDependencies; auto-installing them gave
+# libs their OWN instances of @sneat/ui etc. — two InjectionToken('className')
+# objects in one bundle, breaking DI (NG0201) on the space route in prod.
+# (Root-caused on sneat-club, sneat-club#20; this repo resolved clean, these
+# settings keep it that way as deps change.)
+autoInstallPeers: false
+dedupePeerDependents: true

@@ -23,7 +23,9 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   /* Run your local dev server before starting the tests */
-  webServer: {
+  webServer: process.env['BASE_URL']
+    ? undefined
+    : {
     command: 'pnpm exec nx run schoolus-app:serve',
     url: 'http://localhost:4200',
     reuseExistingServer: true,
