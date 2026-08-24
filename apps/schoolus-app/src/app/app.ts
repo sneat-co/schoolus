@@ -25,7 +25,7 @@ import { filter, map } from 'rxjs';
   selector: 'schoolus-root',
   template: `
     <ion-app>
-      <ion-split-pane contentId="main">
+      <ion-split-pane contentId="main" [when]="splitPaneWhen()">
         <ion-menu menuId="mainMenu" contentId="main" #menu>
           <ion-header>
             <ion-toolbar color="light">
@@ -73,5 +73,18 @@ export class App extends BaseAppComponent {
   // On a space route, render the space-specific side menu via the named outlet.
   protected readonly showRouteMenu = computed(() =>
     this.currentUrl().startsWith('/space/'),
+  );
+
+  // Focused routes render without the side pane: registration is entered from
+  // the marketing landing and should read as a continuation of it — one job,
+  // no app chrome — rather than a page deep inside the app.
+  private readonly isFocusedRoute = computed(() =>
+    this.currentUrl().startsWith('/register'),
+  );
+
+  // ion-split-pane's `when` accepts a media query or a boolean; `false` keeps
+  // the pane collapsed even on wide screens, which is what focused mode needs.
+  protected readonly splitPaneWhen = computed(() =>
+    this.isFocusedRoute() ? false : '(min-width: 992px)',
   );
 }
