@@ -17,10 +17,14 @@ export const schoolusAppEnvironmentConfig: IEnvironmentConfig =
       projectId: 'sneat-eur3-1',
       appId: '1:588648831063:web:303af7e0c5f8a7b10d6b12',
       apiKey: 'AIzaSyCeQu1WC182yD0VHrRm4nHUxVf27fY-MLQ',
-      // authDomain intentionally omitted: appEnvironmentConfig defaults it to the
-      // current origin, so sign-in stays same-origin whether the app is served at
-      // template.app, schoolus-app.web.app, or a preview channel. (template.app is a
-      // Firebase Auth authorized domain serving /__/auth/handler.)
+      // Pinned — see the sneatclub twin of this comment; the published
+      // @sneat/app defaults a missing authDomain to location.hostname while
+      // sneat-libs main defaults it to auth.sneat.co, so a lib bump would
+      // silently change the OAuth redirect_uri. Google sign-in requires
+      // https://school-portal.app/__/auth/handler in the OAuth client's
+      // authorized redirect URIs; a missing entry surfaces as
+      // Error 400: redirect_uri_mismatch.
+      authDomain: 'school-portal.app',
       messagingSenderId: '588648831063',
       measurementId: 'G-TYBDTV738R',
     },
