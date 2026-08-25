@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { SneatApiService } from '@sneat/api';
 import { SneatAuthStateService } from '@sneat/auth-core';
+import { ErrorLogger } from '@sneat/core';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 import { RegisterStartPageComponent } from './register-start-page.component';
 import { RegisterSignInPageComponent } from './register-sign-in-page.component';
@@ -16,12 +17,18 @@ interface IPostCall {
   readonly body: Record<string, unknown>;
 }
 
+// The shared country input (via @sneat/ui) injects the ErrorLogger token.
+const errorLoggerProvider = {
+  provide: ErrorLogger,
+  useValue: { logError: (e: unknown) => e, logErrorHandler: () => (e: unknown) => e },
+};
+
 const wizardRoutes = [
   { path: 'register/start', children: [] },
   { path: 'register/sign-in', children: [] },
   { path: 'register/plan', children: [] },
   { path: 'register/welcome', children: [] },
-  { path: 'space/:spaceType/:spaceID/dashboard', children: [] },
+  { path: 'space/:spaceType/:spaceID', children: [] },
   { path: '**', children: [] },
 ];
 
@@ -30,7 +37,7 @@ describe('RegisterStartPageComponent', () => {
     sessionStorage.clear();
     TestBed.configureTestingModule({
       imports: [RegisterStartPageComponent],
-      providers: [provideRouter(wizardRoutes)],
+      providers: [provideRouter(wizardRoutes), errorLoggerProvider],
     });
   });
 
@@ -82,6 +89,9 @@ function setupSignIn(options?: {
       if (endpoint === 'spaces/list_manageable') {
         return of(options?.manageable ?? { spaces: [] });
       }
+      if (endpoint === 'users/init_user_record') {
+        return of({});
+      }
       return options?.registerFails
         ? throwError(() => new Error('Slug already taken'))
         : of({ spaceID: 'sp1', modules: ['schoolus'], publicSlug: 'x' });
@@ -100,6 +110,7 @@ function setupSignIn(options?: {
     imports: [RegisterSignInPageComponent],
     providers: [
       provideRouter(wizardRoutes),
+      errorLoggerProvider,
       { provide: SneatApiService, useValue: api },
       { provide: SneatAuthStateService, useValue: authState },
     ],
@@ -138,6 +149,11 @@ describe('RegisterSignInPageComponent', () => {
     const navigate = vi.spyOn(router, 'navigate');
     (fixture.componentInstance as unknown as { create(): void }).create();
 
+    const endpoints = calls.map((c) => c.endpoint);
+    expect(endpoints.indexOf('users/init_user_record')).toBeGreaterThanOrEqual(0);
+    expect(endpoints.indexOf('users/init_user_record')).toBeLessThan(
+      endpoints.indexOf('spaces/register_space'),
+    );
     const register = calls.find((c) => c.endpoint === 'spaces/register_space');
     expect(register?.body['extensionID']).toBe('schoolus');
     expect(register?.body['requestID']).toBe('schoolus-school-11111111-2222-3333-4444-555555555555');
