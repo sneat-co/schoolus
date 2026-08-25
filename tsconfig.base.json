@@ -13,7 +13,6 @@
     "lib": ["es2020", "dom"],
     "skipLibCheck": true,
     "skipDefaultLibCheck": true,
-    "baseUrl": ".",
     "paths": {
       "@sneat/extension-schoolus-ui": [
         "./libs/extensions/schoolus/ui/src/index.ts"

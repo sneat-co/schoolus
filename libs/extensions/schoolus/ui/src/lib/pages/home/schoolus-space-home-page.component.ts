@@ -6,7 +6,7 @@ import {
   IonMenuButton,
   IonTitle,
   IonToolbar,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 
 // Minimal space-scoped landing page for the schoolus (School Portal) extension.
 // It is the first buildable scaffold: it renders the portal title and a
