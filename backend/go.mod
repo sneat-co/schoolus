@@ -7,8 +7,8 @@ toolchain go1.27.0
 require (
 	github.com/dal-go/dalgo v0.66.0
 	github.com/dal-go/record v0.1.3
-	github.com/sneat-co/sneat-core-modules v0.65.0
-	github.com/sneat-co/sneat-go-core v0.66.0
+	github.com/sneat-co/sneat-core-modules v0.65.13
+	github.com/sneat-co/sneat-go-core v0.66.3
 	github.com/strongo/strongoapp v0.31.52
 	github.com/strongo/validation v0.0.10
 )
