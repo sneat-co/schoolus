@@ -90,6 +90,21 @@ the split pane is collapsed.
 The page MUST NOT display a count, a chart or a summary for any capability that does
 not exist; an absent capability is absent from the page.
 
+### Every route survives an anonymous walk of the production bundle
+
+#### REQ: production-bundle-safety
+
+Every route this extension adds to `schoolusRoutes` MUST be added to the
+`ROUTES` array in `apps/schoolus-app-e2e/src/prod-smoke.spec.ts`, which walks
+each route in a real production Angular bundle, **anonymously**, and fails on
+any `NG0xxx` runtime error. This is not a functional test — for a guarded
+route it proves only that the route resolves and redirects to `/login`
+without crashing, not that the signed-in surface works — but it is the only
+gate this app has that catches its worst historical failure mode: duplicated
+`@sneat/ui` peer instances producing an `NG0201` that appears only in the
+built artifact, because dev-mode module resolution collapses the duplicates
+that a production bundle does not.
+
 ## Acceptance Criteria
 
 ### AC: every-menu-item-routes (verifies REQ:menu-items-are-data)
@@ -119,6 +134,20 @@ not exist; an absent capability is absent from the page.
 **Given** a member opening a school Space
 **When** the space landing renders
 **Then** it shows the school's title and navigable cards into the menu surfaces, it no longer shows the bare "School Portal"/"Classes" placeholder, and it shows no count or summary for a capability that does not exist.
+
+### AC: routes-render-in-production-bundle (verifies REQ:production-bundle-safety)
+
+**Scenario:** every route survives an anonymous walk of the built app
+**Given** the production Angular bundle and the `ROUTES` array in `prod-smoke.spec.ts`
+**When** each route is visited anonymously
+**Then** the page renders — or, for a guarded route, redirects to `/login` — with no `NG0xxx` console or page error, and any route added to `schoolusRoutes` is added to `ROUTES` in the same change.
+
+This is deliberately distinct from `AC:menu-shows-five-school-items`, which
+needs a **signed-in** member and asserts what the menu *shows*. An anonymous
+walk cannot satisfy that — a guarded route only proves it redirects to
+`/login` without crashing, never that a signed-in visitor sees five items —
+so this AC exists for what Task 12's anonymous route walk can actually prove,
+and Task 12 verifies this one, not `menu-shows-five-school-items`.
 
 ## Architecture & Dependencies
 

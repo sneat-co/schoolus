@@ -25,6 +25,16 @@ import { expect, test } from '@playwright/test';
 // because the failure it catches (a duplicated @sneat/ui instance) lives only
 // in the built artifact. An authenticated, seeded journey is a separate,
 // larger piece of work (plan task 15).
+//
+// This list is HAND-COPIED from the real route tables — apps/schoolus-app's
+// app.routes.ts (+ @sneat/auth-ui's authRoutes, an external package this file
+// cannot import from), and @sneat/extension-schoolus-ui's schoolus-routing.ts
+// — rather than generated, so it can drift from them silently. Verified
+// against both as of this fix round (2026-09): the only gap found was
+// '/signed-out', added below. Task 2/3/12/14's own route-coverage and
+// staff-only-boundary tests catch drift on the schoolus side going forward;
+// this file has no equivalent for app.routes.ts or authRoutes, so re-check it
+// by hand whenever either changes.
 const ROUTES = [
   '/',
   '/login',
@@ -34,6 +44,8 @@ const ROUTES = [
   '/register/welcome',
   '/register/return',
   '/my',
+  // Reached from the sign-out menu item (app.ts); redirects to /login.
+  '/signed-out',
   // The invite landing is UNGUARDED — an invitee sees the preview before
   // signing in — so this one renders for real rather than redirecting.
   '/join/company',

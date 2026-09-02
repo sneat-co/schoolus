@@ -1,11 +1,11 @@
 ---
 format: https://specscore.md/decision-specification
-status: Draft
+status: Approved
 ---
 
 # Decision: Students and parents are contacts, not Space members
 
-**Status:** Draft
+**Status:** Approved
 **Date:** 2026-09-02
 **Owner:** alex
 **Tags:** privacy,contactus,invitus,firestore-rules,scope
@@ -216,7 +216,34 @@ than incidental.
 
 ## Observed Consequences
 
-None observed yet. v1 is not built.
+**2026-09-02, after the initial ship (PR #25) and its fix round.** The
+staff-only surfaces named by this decision are built: Teachers/Students/
+Parents as contacts (Task 6), staff-only invites (Task 7), the executable
+staff-only guard (Task 14), the add-a-person flow over `create_contact`
+(Task 13), and landing copy carrying no parent/student portal claim (Task 1).
+
+- **The declared-scope half held; the runtime half initially did not.** Task
+  14's guard test proves no route's *data* declares an `inviteRole` of
+  `student` or `parent`, and that the learner-creation path calls
+  `create_contact` and never `create_member` — exactly what this decision
+  requires. An adversarial review (2026-09-02) found that was not the whole
+  boundary: the `invite/:role` and `new-person/:role` route *params* were not
+  constrained at runtime, so a hand-typed `/invite/parent` or
+  `/new-person/pupil` URL could reach the shared invite page or write an
+  unvetted role despite the declared data being clean — a gap between "the
+  route table never offers this" and "the route can never be reached". Closed
+  in the same fix round with `canActivate` guards
+  (`role-param.guard.ts`) that re-check the actual URL param and refuse, plus
+  a runtime navigation test that exercises the refusal rather than only the
+  declared data.
+- **The expected cost materialized as designed, not as a surprise.** Groups
+  and Schedule are not part of v1's initial ship (deferred, Tasks 8/10/11),
+  and the landing correctly marks family sign-in "coming soon" rather than
+  "live" — the "materially smaller than promised" cost named above, visible
+  on the shipped site rather than only in this document.
+- **The door stays shut.** No parent or student has been invited or granted
+  Space membership through any shipped path; nothing has yet exercised — or
+  needed to exercise — the "door deliberately left shut" consequence above.
 
 ## Affected Features
 

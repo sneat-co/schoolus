@@ -178,6 +178,16 @@ amend this REQ explicitly rather than quietly working around it.
 **When** an administrator registers, invites a teacher, adds a student, creates a group with that student in it, and opens the week
 **Then** each step is asserted by the mechanism it uses — a member contact created with the `teacher` role and an invite minted, a student created via `create_contact`, the student's own contact carrying the group tag, and the schedule reading Calendarius — rather than by a screen having rendered.
 
+**Gated on Groups and Schedule.** Two of the five steps above — "creates a
+group with that student in it" and "opens the week" — have no mechanism to
+assert against until Task 8 (Groups) and Tasks 10–11 (Schedule) of the
+[v1 plan](../../plans/music-language-school-v1.md) ship; both are deferred out
+of v1's initial cut (see their task bodies for why). This AC is not walkable,
+in whole or in a shipped-surfaces subset, until then — recorded here rather
+than quietly narrowed, because the five-step journey is the actual scope
+Task 15 commits to, not a smaller one. Task 15 itself is correspondingly
+blocked on Tasks 8 and 11, not merely unscheduled.
+
 ### AC: contacts-read-through-contract (verifies REQ:port-do-not-invent)
 
 **Scenario:** people surfaces consume the contactus contract, not its runtime
@@ -187,10 +197,18 @@ amend this REQ explicitly rather than quietly working around it.
 
 ### AC: dead-endpoint-removed (verifies REQ:honest-placeholders)
 
-**Scenario:** the unbacked timetable call is deleted rather than mocked
+**Scenario:** the unbacked timetable call is dropped rather than mocked
 **Given** `SchoolusService.getTimetable()`, which calls `GET /v0/schoolus/timetable` — a route `api4schoolus/routes.go` does not register
 **When** the Schedule surface is built
-**Then** that method and its contract declaration are removed, the Schedule surface reads Calendarius instead, and no mock, stub or fixture stands in for a schoolus backend response.
+**Then** `SchoolusService` stops implementing that member — via `implements Omit<ISchoolusService, 'getTimetable'>` — so nothing in this app can call it, the Schedule surface reads Calendarius instead, and no mock, stub or fixture stands in for a schoolus backend response.
+
+**As shipped (Task 9, PR #25):** the member still stands in the *published*
+`@sneat/extension-schoolus-contract` — `Omit<>` only removes it from what this
+app *consumes*, which is the honest spelling of "this app does not implement
+that, on purpose" available without a cross-repo release. Removing it from the
+contract itself is a follow-up: a version bump and publish of
+`@sneat/extension-schoolus-contract` in its own repo, with this app's pin
+updated in the same change. Not claimed done here.
 
 ### AC: firestore-read-member-gated (verifies REQ:read-path)
 

@@ -69,3 +69,22 @@ export function hasAnyRole(
   const roles = peopleRolesOf(contactRoles);
   return wanted.some((role) => roles.includes(role));
 }
+
+// OQ7's WRITE vocabulary — the only three role strings this app ever writes
+// onto a contact. Route DATA (a contacts page's `createRole`) only describes
+// what the UI offers; the `new-person/:role` URL segment is user-controlled,
+// so its runtime guard (role-param.guard.ts) and the new-person page itself
+// both check the actual param against this exact list before it ever reaches
+// `create_contact`. Deliberately excludes `pupil` (read-only synonym, never
+// written) and `guardian` (nowhere in contactus).
+export const SCHOOL_WRITE_ROLES: readonly string[] = [
+  SchoolRoleTeacher,
+  SchoolRoleStudent,
+  SchoolRoleParent,
+];
+
+// The only role this app ever invites — see the staff-only boundary test in
+// schoolus-routing.spec.ts and the invite/:role runtime guard. Inviting a
+// student or a parent would append their uid to space.userIDs and grant read
+// of the school's entire subtree (Decision 0001).
+export const SCHOOL_INVITE_ROLES: readonly string[] = [SchoolRoleTeacher];
