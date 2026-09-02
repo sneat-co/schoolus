@@ -76,3 +76,23 @@ This is a **Sneat extension** — build it against the shared platform standards
 - [Frontend UX standards](https://github.com/sneat-co/sneat-specs/blob/main/standards/frontend-ux/README.md)
 - [Extension library architecture](https://github.com/sneat-co/sneat-libs/blob/main/spec/features/extension-library-architecture/README.md)
   — public contracts are separate from private runtime and UI code.
+
+## Funnel channels
+
+Runtime user-flow hand-offs this product takes part in — how it feeds, and is
+fed by, the rest of the Sneat ecosystem. Canonical map (all products, chains
+and statuses): [backstage `docs/architecture/funnel-map.md`](https://github.com/sneat-co/backstage/blob/main/docs/architecture/funnel-map.md); [the record format](https://github.com/sneat-co/backstage/blob/main/docs/standards/funnel-channels-format.md).
+
+These are **not** spec dependencies — see this product's backstage Idea doc
+(`Related Ideas`) for those. Rows are verbatim excerpts of the canonical map;
+edit them there, not here.
+
+### Outbound
+
+| ID | Source | Target | Channel | Trigger | Payload | Acquisition role | Status | Evidence |
+|---|---|---|---|---|---|---|---|---|
+| FC-school-portal-calendarius-01 | school-portal | calendarius | enrollment-to-family-calendar | Parent enrols a student in a class | Cross-space calendar projection of the timetable | acquires:sneat-app — parent | planned | [ADR 0021 §4](https://github.com/sneat-co/backstage/blob/main/docs/decisions/0021-ecosystem-funnel-doctrine-standalone-products-bridge-to-sneat-app.md) anchor bridge; capability not built |
+| FC-school-portal-listus-01 | school-portal | listus | course-prep-checklist | Course publishes a preparation checklist | Checklist as a listus list | acquires:sneat-app — parent | planned | ADR 0021 §4 graduated bridge; no code in `schoolus` or `listus` |
+| FC-school-portal-budgetus-01 | school-portal | budgetus | priced-lessons-to-family-budget | School bills a parent for a term | Budget line (recurring fee) | acquires:sneat-app — parent | planned | ADR 0021 §4 graduated bridge; no code |
+| FC-school-portal-contactus-01 | school-portal | contactus | teacher-contact-cards | Parent opens a teacher's contact details | contactus contact + linkage edge | acquires:sneat-app — parent | planned | ADR 0021 §4 graduated bridge; no code |
+| FC-school-portal-remindius-01 | school-portal | remindius | school-task-to-responsibility | School publishes a form or task with a deadline | Reminder/responsibility (`sourceProduct=school-portal`) | acquires:remindius — parent | planned | ADR 0021 §4 graduated bridge ("reminders"); `school-portal` in the `sourceProduct` enum |
