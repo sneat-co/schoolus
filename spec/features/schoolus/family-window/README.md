@@ -175,8 +175,17 @@ decision at the school — and what that person may decide was **ratified on 202
   window projecting into their own home Space. Separated parents both see the timetable,
   and revoking one MUST NOT affect the other.
 - **Staff MUST be able to set a per-student `restricted` lock** — for a court order or a
-  custody dispute — which refuses **every** new access request for that student until
-  staff clear it, whatever the class's enrolment policy says.
+  custody dispute — carrying a **note** saying why it is on. The lock MUST NOT refuse new
+  access requests. Instead, while it is set, School Portal MUST force every request for
+  that student through **informed approval**: `instant` is overridden so nothing confirms
+  by policy, the reviewing staff member MUST be shown the lock note prominently, and the
+  approval MUST require a **second, explicit confirmation** that granting it does not
+  violate the lock's terms. Two deliberate acts, not one.
+
+  Refusing outright was considered and rejected: a locked student's circumstances
+  usually *increase* legitimate traffic — a new social worker, a court-appointed contact,
+  a grandparent taking over pickup — and a lock that blocks everything either stops those
+  or gets switched off to let them through, which is worse than never setting it.
 
 Setting the lock MUST also present staff with **every existing holder for that student
 and require an explicit per-person decision** — suspend this one, keep that one — each
@@ -336,12 +345,12 @@ grant is always a host-side operation, whichever surface offers the button.
 **When** both windows are active and the student is confirmed onto a weekly lesson
 **Then** the lesson is projected into **both** holders' home Spaces; and when one holder's window is ended, the lesson remains on the other holder's calendar and their detail endpoints keep resolving.
 
-### AC: a-restricted-student-accepts-no-new-access (verifies REQ:family-initiated-enrollment)
+### AC: a-restricted-student-forces-informed-approval (verifies REQ:family-initiated-enrollment)
 
-**Scenario:** a court order stops new access
-**Given** a student whose record staff have marked `restricted`, at a school whose class policy is `instant`
-**When** any new access request is made for that student — a family-initiated link, or a claim of a staff-issued invite
-**Then** every one is refused while the lock is set, regardless of policy.
+**Scenario:** the lock makes every decision deliberate rather than blocking the door
+**Given** a student whose record staff have marked `restricted` with a note, at a school whose class policy is `instant`
+**When** a new access request is made for that student — a family-initiated link, or a claim of a staff-issued invite
+**Then** it does **not** confirm by policy and does **not** activate a window on its own; it waits for a human, who is shown the lock note before deciding; approving it requires a second explicit confirmation that it does not violate the lock's terms, and abandoning that second step leaves the request unapproved; and once both steps are completed the access is granted normally.
 
 ### AC: locking-a-student-forces-a-decision-on-each-holder (verifies REQ:family-initiated-enrollment)
 
