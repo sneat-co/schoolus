@@ -14,6 +14,9 @@ export default defineConfig({
     ],
   },
   test: {
+    // tsconfig.spec.json already declares types: ["vitest/globals"], and every
+    // spec in this repo is written against bare describe/it/expect.
+    globals: true,
     pool: 'forks',
     isolate: true,
     environment: 'jsdom',
