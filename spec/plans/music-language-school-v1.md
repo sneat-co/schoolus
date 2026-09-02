@@ -1,10 +1,10 @@
 ---
 format: https://specscore.md/plan-specification
-status: Executing
+status: Blocked
 ---
 # Plan: Music & language school v1
 
-**Status:** Executing
+**Status:** Blocked
 **Reconciled:** 2026-09-02
 **Source:** none
 **Date:** 2026-09-02
@@ -151,12 +151,12 @@ the second is how a product talks itself out of the thing it is for.
 | Staff invites | `contactus/create_member` + `invites/*` + shared `InviteMemberPageComponent` / `JoinSpacePageComponent` | None; join route must be `/join/company`, not `club` | `schoolus` |
 | Weekly schedule data | Calendarius recurring happenings; Firestore read at `/spaces/{id}/ext/calendarius/`, via `CalendariusSpaceService` (`@sneat/extension-calendarius-ui`) | **Closed** — host now pins `v0.8.2` (⊇ v0.6.14/v0.6.15); task 10 | — |
 | Lesson participants | `POST /v0/happenings/add_participants` | Role is the literal `"participant"` — no teacher/student distinction on the happening; must be resolved from the contact's own roles. **Confirmed in code 2026-09-02** and now sharper than "no typed role": the wire DTO has no role field at all, so it cannot be sent even by hand. Task 11 row (c) | `calendarius` — now **Task 16** |
-| Creating a lesson | Calendarius' own `new-happening` route and the calendar's add buttons, mounted with `calendariusRoutes`; shipped in PR #39 (task 10), not yet merged | **None.** Resolved by OQ4 — schoolus writes no lesson-creation surface. Recurrence works end to end; editing an existing happening is stubbed upstream (Task 11 row (a)) | `calendarius` (already built) |
+| Creating a lesson | Calendarius' own `new-happening` route and the calendar's add buttons, mounted with `calendariusRoutes`; live in production, task 10 | **None.** Resolved by OQ4 — schoolus writes no lesson-creation surface. Recurrence works end to end; editing an existing happening is stubbed upstream (Task 11 row (a)) | `calendarius` (already built) |
 | Lesson tags | — | `HappeningDbo` embeds `with.TagsField` but nothing can populate it: absent from the create payload type, from the contract, from every endpoint and from the UI. Task 11 row (b) | `calendarius` — **Task 17** |
 | Inviting a student to a lesson | eventius' RSVP engine — deployed, attend-not-join, invitee by contact id | Cannot bind to an existing happening, and has no recurrence. Task 11 row (d) | `eventius` — **Task 18** |
 | A room on a lesson | — | `related` would structurally accept an asset ref; no producer, no picker, no exported component, no conflict detection. Task 11 row (e) | `assetus` + `calendarius` — **Task 19** |
 | Lesson price | `POST /v0/happenings/set_prices`; `IHappeningPrice` in the contract | Per-happening only. Per-slot `perPerson` exists in Go but **not in the TS contract** | `sneat-ext-contracts` |
-| Weekly grid component | **Reused** — calendarius' `CalendarComponent` (`@sneat/extension-calendarius-ui@0.24.4`), the same component sneat.app mounts for its own week view; shipped in PR #39 (task 10), not yet merged | None — the earlier "0.24.x vs 0.27.x" blocker compared the UI package's own version to the unrelated contract package's version; `-ui@0.24.4`'s peer deps are fully satisfied by this repo's pins (verified via `npm view` + `pnpm why`; 0.24.4 rather than 0.24.3 because 0.24.3 peer-pinned `@sneat/extension-contactus-ui` to the exact string `"0.14.0"`, fixed upstream at `calendarius#67`) | — |
+| Weekly grid component | **Reused** — calendarius' `CalendarComponent` (`@sneat/extension-calendarius-ui@0.24.4`), the same component sneat.app mounts for its own week view; live in production, task 10 | None — the earlier "0.24.x vs 0.27.x" blocker compared the UI package's own version to the unrelated contract package's version; `-ui@0.24.4`'s peer deps are fully satisfied by this repo's pins (verified via `npm view` + `pnpm why`; 0.24.4 rather than 0.24.3 because 0.24.3 peer-pinned `@sneat/extension-contactus-ui` to the exact string `"0.14.0"`, fixed upstream at `calendarius#67`) | — |
 | Landing honesty | `ServiceCard`'s existing `status` prop | None — the mechanism is already there | `schoolus` |
 | Landing deploy | `cf-deploy` shared workflow on push to `main` | None | — |
 | Prod-bundle safety | `prod-smoke.yml` + `prod-smoke.spec.ts` route walk | None — but every new route must be added to `ROUTES`, and note the walk is **anonymous**: it proves a route renders or redirects to `/login` without an `NG0xxx`, not that the surface works | `schoolus` |
@@ -462,13 +462,13 @@ silently.
 **Id:** task-10
 **Verifies:** schoolus/school-schedule#ac:weekly-lessons-render
 **Depends-On:** 4, 9
-**Status:** in_progress
+**Status:** complete
 **Size:** M
 
-> **Shipped in PR #39, not yet merged.** Every claim below about the bundle,
-> the tests, and the dependency graph is true of that PR as reviewed; nothing
-> in this task is "live" until PR #39 merges and `cf-deploy` runs. Flip to
-> `complete` in a follow-up once it has.
+> **Shipped in PR #39, merged 2026-09-02.** `cf-deploy` ran on the merge to
+> `main` (Frontend CI, Deploy landings + app, and Production-bundle smoke all
+> green on `main`) — the week view and lesson creation described below are
+> live in production.
 
 Read the school's recurring happenings directly from Firestore — the
 `recurringHappenings` brief map on `/spaces/{spaceID}/ext/calendarius` — and lay
@@ -626,7 +626,7 @@ seeded e2e harness, which this task does not build.
 > **Reopened to `planning` by the Open Question 4 resolution (founder, 2026-09-02).**
 > **This task's OWN build** is read-only: no create path, no edit form, no
 > write call in schoolus code. That is not a property of lesson detail in
-> general — Task 10 (shipped in PR #39, `in_progress` pending merge) mounts
+> general — Task 10 (shipped in PR #39, merged and live) mounts
 > calendarius' own `happening/:happeningID` page **unmodified**, and that page
 > is fully powered: EDIT, CANCEL & ARCHIVE and DELETE, wired to real endpoints.
 > This task's read-only surface is a schoolus-branded *addition* —
@@ -692,10 +692,9 @@ are all *upstream* absences: not one of them is schoolus code, and not one of th
 blocks a read-only lesson-detail surface. Row (c) is the only one this task must design
 around, and it already has an answer — resolve the teacher from the contact's roles.
 
-> **No longer gated on Task 10 or the pin.** Task 10 (PR #39, `in_progress`
-> pending merge) resolves the `sneat-go` calendarius pin dependency: production
-> already pins `calendarius/backend v0.8.2` (⊇ v0.6.14/v0.6.15), independent of
-> whether that PR itself has merged. Open Question 5 (what repairs briefs
+> **No longer gated on Task 10 or the pin.** Task 10 (PR #39, merged and live)
+> resolves the `sneat-go` calendarius pin dependency: production already pins
+> `calendarius/backend v0.8.2` (⊇ v0.6.14/v0.6.15). Open Question 5 (what repairs briefs
 > stripped of `related` under the old pin) is also narrowed by that task to
 > exactly this task's problem, not a shared dependency blocker — week-view
 > rendering never needed `related`, but resolving participants/price here
@@ -1084,17 +1083,20 @@ calls that the implementing agent can take with the evidence recorded here.
    checked directly (`npm view` + `pnpm why`) rather than assumed: they are fully
    satisfied by this repo's own pins, every `@sneat/*` package resolves to exactly
    one copy, and a real Chromium `prod-smoke` run against the built bundle found no
-   `NG0201`. Task 10 reuses `CalendarComponent` (PR #39, `in_progress` pending
-   merge) — see its note.
+   `NG0201`. Task 10 reuses `CalendarComponent` (PR #39, merged and live) —
+   see its note.
 5. **What repairs the recurring briefs already written under the v0.6.5 pin?**
    *(engineering)* — **Narrowed by Task 10.** Week-view rendering does not
-   depend on a brief's `related` map at all (proven by
-   `weekly-schedule.logic.spec.ts`'s stripped-brief test case), so a stripped
-   brief renders correctly in the grid; it only loses participant/price
-   detail. This question now belongs to Task 11 alone: a fallback read of the
-   full happening document when a brief looks stripped, or a one-off backfill.
-   Separate from, and outlives, the pin move (which is itself done — see
-   Task 10's note).
+   depend on a brief's `related` map at all — inferred from reading
+   `calendar-weekday.component.html` (renders from `day.slots`/`title`;
+   `related` is consumed only by the contact filter, not by rendering a day's
+   slots); the pure-function test that once asserted this was deleted along
+   with the empty-state banner it supported (Task 10's SF-2 fix round; see its
+   note) — so a stripped brief renders correctly in the grid; it only loses
+   participant/price detail. This question now belongs to Task 11 alone: a
+   fallback read of the full happening document when a brief looks stripped,
+   or a one-off backfill. Separate from, and outlives, the pin move (which is
+   itself done — see Task 10's note).
 6. **Should the `school-portal` Feature tree in `backstage` move into this repo, or
    should `backstage` absorb this one?** *(process)* Every artifact here now names the
    `school-portal` Idea as its `Source Ideas`, so the deferrals are at least visible
@@ -1125,8 +1127,7 @@ was stale by the time Task 10 started. Verified via `npm view` and `pnpm why`:
 `-ui@0.24.4`'s peer dependencies are fully satisfied by this repo's own pins,
 every `@sneat/*` package resolves to exactly one copy, and a real Chromium
 prod-smoke run against the built bundle confirmed no `NG0201`. **Reuse
-`CalendarComponent`** — see Task 10's note (PR #39, `in_progress` pending
-merge).
+`CalendarComponent`** — see Task 10's note (PR #39, merged and live).
 
 ---
 
@@ -1181,7 +1182,27 @@ clean, and a Chromium `prod-smoke.spec.ts` run against the real built bundle
 WebKit could not run in this sandbox (missing system libraries); the repo's
 own CI runs all configured engines. `specscore spec lint`: 0 violations.
 
+**Corrected below, not silently overwritten: this entry's own numbers and the
+WebKit claim were stale even before the next correction.** An adversarial
+review of PR #39 found it merge-blocking to call this task's surface "live in
+production" while the PR was still open (MB-2), and separately found the
+repo's own `prod-smoke.yml` runs Chromium only, not "all configured engines"
+(SF-4a) — both fixed in a review round on the same PR, which also mounted a
+`calendar` redirect route (MB-1, a real `NG04002` on a created lesson's
+post-create fallback), removed a duplicate schoolus empty-state banner and its
+second Firestore listener (SF-2), and bumped `@sneat/extension-calendarius{,-ui}`
+to `0.24.4` (SF-4b, a real upstream peer-pin fix). Net test counts after that
+round: `ext-schoolus-ui` 80 tests (net −3: the 4-case pure-function suite
+above was deleted with the banner it supported, and 1 route/redirect test was
+added), `schoolus-app` 25 tests (net +1: the `calendar` redirect DI test).
+Chromium `prod-smoke.spec.ts`: 27/27 (26 above +1 for the new `calendar`
+route). **Reconciled `in_progress` → `complete`, Task 10, on this merge.** PR
+#39 merged into `main` at `ab4c273` (2026-09-02); `main`'s Frontend CI, Deploy
+landings + app (Cloudflare), and Production-bundle smoke all ran green on the
+merge commit — the week view and lesson creation this task describes are now
+actually live in production, not merely built and reviewed.
+
 Evidence: PR #25, PR #24, PR #23, Groups phase B (wb worktree
 `groups-phase-b`), PR #38 (OQ4, wb worktree `oq4-lessons`), PR #39 (Task 10,
-wb worktree `schoolus-task-10`)
+wb worktree `schoolus-task-10`, merged `ab4c273`)
 *This document follows the https://specscore.md/plan-specification*
