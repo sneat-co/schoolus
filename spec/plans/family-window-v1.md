@@ -368,8 +368,6 @@ start, and a release order discovered at integration time is a release order dis
 late.
 
 ```
-sneat-ext-contracts (contactus/vX)
-        ↓
 sneat-core-modules (vX)
         ↓
    ┌────┴────┐
@@ -382,7 +380,10 @@ schoolus/backend (backend/vX — auto-tagged by backend-ci.yml)
 sneat-go (go.mod, user-gated)  →  Cloud Run
 ```
 
-Four bumps are manual; `schoolus/backend`'s tag is cut automatically on merge to `main`
+**Hop 1 was removed on 2026-09-02** when Task 5 was superseded: `sneat-ext-contracts` was
+in this train only to carry that task's `ContactBrief` field, and nothing else in this plan
+needs a contracts change. Three bumps are now manual; `schoolus/backend`'s tag is cut
+automatically on merge to `main`
 (`.github/workflows/backend-ci.yml:64-73`, `strongo/cicd` with `tag_prefix: backend/v`).
 The fleet has a dedicated discipline for this shape — provider-first release waves — and
 this is one.
@@ -518,42 +519,47 @@ Non-negotiable, and each one is a test:
 `self` relation only at this stage. Depends on Task 13 because it introduces the
 `holderUserID` + `status` query.
 
-### Task 5: `sneat-ext-contracts` + `sneat-core-modules` — the host-side index
+### Task 5: ~~`sneat-ext-contracts` + `sneat-core-modules` — the host-side index~~ SUPERSEDED
 
 **Id:** task-5
 **Verifies:** schoolus/family-window#ac:enrolment-appears-on-the-family-calendar
 **Depends-On:** 3
-**Status:** planning
+**Status:** aborted
 **Size:** M
 
-A minimal `{homeSpaceID, status}` **list** on the subject's contact brief in the host
-Space's contactus module document. It exists for exactly one reason: the projector must
-answer *"who wants this happening?"* at write time, and
-`spaces/{S}/ext/contactus` is already loaded in that transaction — the index costs zero
-extra reads.
+**Superseded 2026-09-02, on the wave-1 code review's recommendation. Nothing is built for
+it, and nothing else in this plan waits on it.**
 
-The field goes on `briefs4contactus.ContactBrief` in **`sneat-ext-contracts`**, and
-`windowus` writes it by field-path update. That is deliberate and it is the reason this
-task spans two repos rather than three: `sneat-core-modules` already imports
-`briefs4contactus`, so it can write the brief without a dependency on `contactus/backend`,
-which it could not have anyway (the dependency runs the other way).
+It proposed a minimal `{homeSpaceID, status}` **list** on the subject's contact brief in
+`spaces/{S}/ext/contactus`, on `briefs4contactus.ContactBrief` in `sneat-ext-contracts`, for
+exactly one reason: the projector must answer *"who wants this happening?"* at write time,
+and that document is already loaded in the transaction — so the index would cost **zero
+extra reads**.
 
-It is a **brief cache in the platform's established sense**: rebuilt from the record, never
-the other way round, and never written by any actor other than `windowus`. A list, not a
-value — a subject projecting into several home Spaces is the shape multi-holder support
-already needs.
+That property is real. It is not worth its price, for three reasons:
 
-> **Open before this task can start (found 2026-09-02 while attempting it in wave 1).**
-> *"Never written by any actor other than `windowus`"* is not achievable as stated:
-> `contactus` rebuilds the space-level brief **wholesale** from the contact record's own
-> `ContactBrief` — `update_contact.go:178`, `create_contact.go:261`,
-> `set_contact_status.go:137`, `contactusext/invitus_contributor.go:63` — so a `windows`
-> list written onto the space-module brief by field path is dropped by the next ordinary
-> contact update. That is the participant-loss shape this plan's own reuse ledger cites as
-> precedent. The field needs an answer to that (carry it on `ContactDbo` too, or make the
-> rebuild preserve it) before it is added. Note also that the field lives in
-> `sneat-ext-contracts`, hop 1 of Section F, so `sneat-core-modules` cannot consume it until
-> that tag exists — this task cannot be finished inside a core-modules-only wave.
+1. **The index it would replace already exists and is already deployed.** Task 13 declared
+   `collectionGroup: "windows"` with `subjectContactID ASC, status ASC` — precisely the
+   projector's query — and merged as `sneat-firebase` `d8dd14e`. The projector pays **one
+   query per projected happening** instead of zero reads. That is the correct price for not
+   parking extension-owned state in a cache another module rebuilds wholesale.
+2. **It deletes a cross-repo release hop.** The field lived in `sneat-ext-contracts`, which
+   Section F calls **hop 1** of the release train. Dropping the field drops the hop, and
+   Section F is amended accordingly.
+3. **It would have re-shipped the participant-loss bug class** this plan's own reuse ledger
+   cites as precedent. `contactus` rebuilds the space-level brief **wholesale** from a
+   Go-typed in-memory map, so any field it does not model is dropped on read and erased on
+   write — and `create_contact.go:261,264` writes the **bare `contacts` field** with the
+   whole map, so one contact creation erases an extension-owned brief field for **every
+   contact in the space**. `ContactBrief` carries no opaque extension map anywhere in it or
+   its ancestors, so there is nowhere for extension state to survive a typed round trip
+   regardless of write shape. *(That defect is being fixed separately in `contactus` —
+   field-path brief writes — by its own lane. This task does not wait on it and does not
+   come back if it lands: reason 1 stands on its own.)*
+
+**What Task 14 does instead:** query the `windows` collection in the host Space for
+`subjectContactID == …` and `status == active`, through the authority port, once per
+projected happening. Task 14's `Depends-On` drops 5 and keeps 4.
 
 ### Task 6: `sneat-core-modules` — the home-Space mirror and the `suppressed` flag
 
@@ -599,7 +605,7 @@ Two properties this task must establish, both of which read as UI concerns and a
 
 **Id:** task-7
 **Verifies:** schoolus/family-window#ac:ending-the-grant-denies-everything
-**Depends-On:** 5, 6
+**Depends-On:** 6
 **Status:** planning
 **Size:** M
 
@@ -845,7 +851,7 @@ is a founder checkpoint, not an addendum here.
 
 **Id:** task-14
 **Verifies:** schoolus/family-window#ac:no-other-child-in-the-projection
-**Depends-On:** 4, 5
+**Depends-On:** 4
 **Status:** planning
 **Size:** L
 
@@ -1716,11 +1722,18 @@ so they are not rediscovered.
 9. **Is a deterministic `windowID` an acceptable existence leak?** Section D keeps it —
    re-grant idempotence needs it, and it discloses a *relationship*, not a safeguarding
    status — while moving the subject-state document to an unguessable id because that one
-   discloses the lock. Both judgements rest on the platform oracle
-   (`firestore.rules:4`) still being open. If the security lane closes it, neither
-   compensation is needed; if it stays open, the relationship leak deserves a founder
-   sign-off rather than this plan's assumption. *(security — does not block Task 3, which
-   is safe either way.)*
+   discloses the lock. Both judgements rested on the platform oracle
+   (`firestore.rules:4`) still being open.
+
+   **The oracle is now CLOSED, re-verified against `sneat-firebase` `d8dd14e`.** The shared
+   helper is `isUserListedOnDoc()` and both it and `sharesSpaceWithUser()` require
+   `resource != null`, so a missing document is no longer readable by anybody; the emulator
+   suite pins it, including a probe of a computable-but-not-held `windowID`. So the
+   compensation is no longer *needed* — but wave 1 kept the unguessable subject-state id
+   anyway, as defence in depth on the most sensitive document the module defines, and that
+   choice costs nothing. **This question can close**, unless the founder wants the
+   relationship leak considered on its own terms rather than as a consequence of the oracle.
+   *(security — does not block Task 3, which is safe either way.)*
 
 10. **Two carried items that are not this plan's defects but sit in its path.**
     `RESERVATION-MODEL.md` §9 cites *"`WINDOW-MODEL.md`, §10"*, which does not exist — that
@@ -1729,6 +1742,79 @@ so they are not rediscovered.
     `create_happening` nil-deref and the `NewItemRefSameSpace` panic, both addressed in
     `backend/v0.8.2` = `1d5e121`) sit in the repo Tasks 14, 15 and 20 will work in; whoever
     picks those up should read them first rather than rediscover them.
+
+11. **FOUNDER DECISION — is a school allowed to know that two of its students share a
+    household?** *(product — not decided here, and the code deliberately keeps it cheap to
+    change.)* Platform Open Question 5 asks *"is a school allowed to see which family Space
+    it is projecting into? … Probably acceptable; it should be a decision rather than an
+    accident."* It is still unratified, and the wave-1 code answers it **"yes" in two
+    places** without asking:
+
+    - the window record stores `homeSpaceID` and lives in the school's Space, readable by
+      every staff member (`dbo4windowus.WindowDbo`);
+    - the school's `spaces/{S}/ext/linkage` document lists every linked family Space, and is
+      likewise staff-readable.
+
+    **The example.** Two children at Bright Notes Music, different surnames, in different
+    classes. A staff member opens the school's window records and sees both point at the
+    same family Space id. They have just learned the two children live in the same
+    household — a fact neither family told the school, and which in a separated-parent or
+    safeguarding situation may be exactly what nobody wanted disclosed.
+
+    **If the answer is yes**, write it down as ratified and this row closes. **If no**,
+    `homeSpaceID` becomes a per-window opaque token rather than the raw Space id. Nothing in
+    wave 1 bakes the raw id in beyond the field itself, and no record exists in production
+    yet, so the switch is far cheaper now than later — which is the whole reason this is
+    recorded before the first caller ships rather than after.
+
+12. **FOUNDER DECISION — should a window that projects nothing still be visible to everyone
+    in the holder's home Space?** *(product — not decided here; the current behaviour is
+    kept as is and flagged.)* The mirror at `spaces/{F}/ext/windows/grants/{windowID}` is
+    readable by **all** members of the home Space through ordinary membership. That is
+    deliberate and correct for a `calendar`-scoped window: the projected lessons land in
+    that Space anyway, and the privacy floor already warns the holder. The gap is windows
+    **without** `calendar` scope — nothing projects, so nothing would otherwise appear, but
+    the mirror still does.
+
+    **The example.** Dad holds an *attendance-only* window over his daughter at her school:
+    no lessons on the family calendar, just the ability to check whether she showed up.
+    Dad's home Space also contains his new partner. She opens the family app and sees a card
+    reading *"Bright Notes Music — Emma — parent — attendance"*. She has learned the child's
+    name, the school's name, and that dad monitors attendance, from a window that was never
+    meant to put anything in front of her.
+
+    **The alternative is buildable**: a mirror for a window with no `calendar` scope carries
+    `userIDs: [holderUID]`, which is safe *on the mirror only* because it lives in a Space
+    the holder is already a member of. It must **never** be done to the host record, for the
+    reason this whole module exists.
+
+13. **Three follow-ups the wave-1 code review surfaced, none of them blocking.**
+    *(engineering.)*
+
+    - **The Space-edge document has a measured ceiling.** `SpaceLinkFacade` stores every edge
+      of a Space in the single document `spaces/{S}/ext/linkage`, and
+      `loadSpaceLinkageRecord` hard-codes that path with no parameterisation — so a
+      per-family edge document would be a redesign of a Core primitive and of the ratified
+      OQ7 reuse decision, not a local change. Measured: **~289 bytes per edge, so Firestore's
+      1 MiB limit lands at roughly 3,600 families**, and long before that every mint is a
+      read-modify-write on one shared document, serialising enrolment-day bursts against
+      Firestore's ~1 sustained write/sec per document. A large secondary school or a
+      multi-site trust exceeds it. Not a wave-1 problem (no volume), but it must be priced
+      **before Task 15/16**, and the answer is either "restructure the linkage storage model"
+      or "cap the consumer".
+    - **`WINDOW-MODEL.md`'s closed set of privileged cross-space writers needs amending.**
+      Security floor item 8 lists two (projector, teacher-card sync) and says *"every
+      addition to this set is a deliberate amendment to this list"*. Wave 1 adds **two**: the
+      home-Space mirror write and the home-Space linkage edge write. Amend it, or the closed
+      set quietly stops being closed — which is the exact failure the item's own text warns
+      about. It is a `backstage` edit, so it is recorded here rather than made unbidden.
+    - **The index-READY obligation transfers intact.** Nothing in wave 1 is reachable from a
+      route — `windowus` has no `module.go` and registers no routes — so merging it cannot
+      produce a `failed-precondition` in production. The first PR that wires a **reader**
+      must prove the three declared indexes read `READY`, and that proof is still blocked on
+      the user-gated `gcloud` reauth. Firestore's index merging can serve an equality-only
+      two-field query from single-field indexes, so a green staging run would not prove it
+      either: check the index **state**, not the query.
 
 ---
 *This document follows the https://specscore.md/plan-specification*
