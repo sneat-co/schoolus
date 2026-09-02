@@ -32,15 +32,27 @@ import { groupNameRole, groupRole } from '../school-roles';
 //
 // The backend side of this call is real and already deployed, not mocked:
 // contactus/backend's `update_contact` route is registered
-// (api4contactus/routes.go), `dto4contactus.UpdateContactRequest.Roles`
-// deserialises exactly `{add, remove}`, and
-// `facade4contactus.validateContactRoleWrite` gates every write through
-// `sneat-core-modules`' `facade4invitus.ValidateSpaceMemberRoleWrite` — whose
+// (api4contactus/routes.go) and `dto4contactus.UpdateContactRequest.Roles`
+// deserialises exactly `{add, remove}` in every released version checked
+// (v0.1.14 through v0.3.0).
+//
+// THE AUTHORIZATION GATE ITSELF IS VERSION-GATED — do not overstate this.
+// `facade4contactus.validateContactRoleWrite`, which gates the write through
+// `sneat-core-modules`' `facade4invitus.ValidateSpaceMemberRoleWrite` (whose
 // doc comment names schoolus's `"group:<id>"` BY NAME as an ordinary role
-// that stays writable by any contact of the space, precisely because it
-// confers no authority over the space. That policy is the reason this write
-// needs no enforcement code of its own here: it is already enforced, on the
-// server, by the endpoint this call reaches.
+// that stays writable by any contact of the space), was introduced in
+// `contactus/backend v0.2.0`. As of this writing the production pin is
+// `v0.1.14` — three releases earlier — where `validateContactRoleWrite`
+// **does not exist at all**: `updateContactRoles()` appends any string in
+// `roles.add` to the contact's roles with NO authorization check of any
+// kind, not even the narrower "elevated role" cap v0.2.0 also introduces.
+// So today, in production, this write succeeds because NOTHING on this path
+// is gated — not because the policy above evaluated it and allowed it. The
+// feature still functions correctly either way (nothing rejects `group:<id>`
+// in either era), but the safety property is real only from `v0.2.0` onward,
+// once the pending batched contactus/backend pin bump ships it. Re-verify
+// which era is deployed before repeating "already enforced" as an
+// unqualified claim.
 //
 // A second live route, `change_member_role`
 // (`IContactService.changeContactRole` / `contactus/change_member_role`),

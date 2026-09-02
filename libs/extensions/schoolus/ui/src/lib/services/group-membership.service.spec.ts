@@ -1,10 +1,12 @@
 // Reads the SOURCE of the write behind school-groups#ac:group-membership-tags-one-contact
 // rather than mocking SneatApiService: the assertion is about which real,
-// server-enforced endpoint this app is CAPABLE of calling to tag an existing
+// already-deployed endpoint this app is CAPABLE of calling to tag an existing
 // contact into a Group, and a mocked HTTP layer would only prove what one
 // fake response did on one run — the platform rule this repo follows
 // throughout (see schoolus-routing.spec.ts's create_member guard) is that an
-// extension backend is never mocked.
+// extension backend is never mocked. (Whether that endpoint's role-write is
+// itself server-enforced is version-gated — see group-membership.service.ts's
+// header comment; this test only asserts which route is called, not that.)
 //
 // @ts-expect-error -- ?raw is a Vite feature and carries no type declaration
 import serviceSource from './group-membership.service.ts?raw';

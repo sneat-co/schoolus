@@ -256,6 +256,26 @@ NEW person as a Group's first member is not built (phase B's create flow only
 offers existing contacts — see plan task 8 for why that is a two-step path
 rather than a gap).
 
+**2026-09-02 — Server-side authorization on that endpoint is version-gated —
+do not cite it as unconditionally enforced.** An adversarial review of this
+PR found the "server-enforced (confirmed: ...)" parenthetical above overclaims
+the write's safety for the backend actually running in production today.
+`facade4contactus.validateContactRoleWrite`, which gates the write through
+`sneat-core-modules`' `ValidateSpaceMemberRoleWrite` (whose doc comment names
+`"group:<id>"` by name as an ordinary, always-writable role), was introduced
+in `contactus/backend v0.2.0`. The pin deployed to production as of phase B
+is `v0.1.14` — three releases earlier — where that function does not exist
+at all and `update_contact`'s roles-write path has **zero role-content
+authorization**: any authenticated member of the space can add any role
+string, to any other contact, unconditionally. The Group write still
+functions correctly in this window (nothing rejects `group:<id>`, because
+nothing rejects anything), but the "server-enforced" property is real only
+from `v0.2.0` onward, once the pending batched contactus/backend pin bump
+ships it to production. This is a pre-existing contactus defect, not
+something phase B introduced — but phase B is the first frontend caller of
+this write path, so it is the first place the gap becomes reachable from a
+UI.
+
 ## Affected Features
 
 - [schoolus/school-groups](../features/schoolus/school-groups/README.md)

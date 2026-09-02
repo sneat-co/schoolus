@@ -35,14 +35,15 @@ declare global {
   }
 }
 
-// Eagerly loads the SOURCE of every routed page component under `pages/`.
-// Unlike the single `?raw` import above (which only ever checks
-// new-person-page.component.ts), this glob is resolved by the file system at
-// test-run time — so a component added under `pages/` tomorrow is picked up
-// automatically, with no import to remember to add. See the "binds future
-// components" describe block below for what this does and does not cover.
+// Eagerly loads the SOURCE of every routed page component under `pages/` —
+// both the `.ts` class and its separate `.html` template (this app uses
+// `templateUrl` everywhere, so the rendered text lives only in the latter).
+// This glob is resolved by the file system at test-run time — so a component
+// added under `pages/` tomorrow is picked up automatically, with no import to
+// remember to add. See the "binds future components" and "Group vocabulary"
+// describe blocks below for what this does and does not cover.
 const routedPageSources: Record<string, string> = import.meta.glob(
-  './pages/**/*.component.ts',
+  './pages/**/*.component.{ts,html}',
   { eager: true, query: '?raw', import: 'default' },
 );
 
@@ -243,5 +244,55 @@ describe('staff-only boundary binds every routed page component, not just one', 
       `${file} contains "invitePersonToSpace" — sneat-club's create-a-person ` +
         'call, which posts to create_member',
     ).not.toContain('invitePersonToSpace');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// school-groups#REQ:group-labelling / AC:ui-never-says-team-or-tag: "Neither
+// the platform's `team` vocabulary nor the raw `group:<id>` tag may appear
+// in the interface." Was previously unenforced — a prior review confirmed by
+// hand that the four Group templates satisfied this, but nothing failed the
+// build if a future change regressed it, because the glob above only ever
+// covered `.component.ts` (this app renders everything through a separate
+// `templateUrl` file, so the rendered TEXT lives in `.html`, invisible to a
+// `.ts`-only glob no matter what it asserts).
+//
+// Checked only against `.html` files: the `.ts` files legitimately reference
+// "team" and "group:" in code and comments (this very file's imports, the
+// GROUP_ROLE_PREFIX constant, decision-0002 citations) — that is source, not
+// interface. Only the template files are what a user's screen renders.
+// ---------------------------------------------------------------------------
+describe('Group vocabulary never leaks into the rendered interface', () => {
+  const htmlFiles = Object.keys(routedPageSources).filter((f) =>
+    f.endsWith('.html'),
+  );
+
+  it('found at least one Group template to check', () => {
+    // Guards the guard: if this ever returns 0, the glob or the file layout
+    // has drifted and the checks below are silently checking nothing.
+    const groupTemplates = htmlFiles.filter((f) => f.includes('/group'));
+    expect(groupTemplates.length).toBeGreaterThan(0);
+  });
+
+  it.each(htmlFiles)('%s never renders the word "team"', (file) => {
+    const html = routedPageSources[file].toLowerCase();
+    expect(
+      html,
+      `${file} renders the platform's "team" vocabulary — this app says ` +
+        '"Group" everywhere (school-groups#REQ:group-labelling)',
+    ).not.toContain('team');
+  });
+
+  it.each(htmlFiles)('%s never renders a raw group: or group-name: tag', (file) => {
+    const html = routedPageSources[file];
+    expect(
+      html,
+      `${file} renders a raw "group:" tag — a Group's id/name must be shown ` +
+        'via group.name / group.groupID, never the reserved role string itself',
+    ).not.toContain('group:');
+    expect(
+      html,
+      `${file} renders a raw "group-name:" tag`,
+    ).not.toContain('group-name:');
   });
 });

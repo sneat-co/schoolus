@@ -351,14 +351,28 @@ links are `/join/company`.
 > at all, however the request is typed on this end. `GroupMembershipService`
 > (`libs/extensions/schoolus/ui/src/lib/services/group-membership.service.ts`)
 > calls `contactus/update_contact` directly through `SneatApiService` instead
-> — the same real, already-deployed, server-enforced endpoint, bypassing only
-> the incomplete client wrapper, not the backend. Precedent for this pattern
+> — the same real, already-deployed contactus endpoint, bypassing only the
+> incomplete client wrapper, not the backend. Precedent for this pattern
 > is already in this repo: `SchoolusService`'s own handling of the dead
 > `getTimetable()` route. See that file's header comment for the full
 > evidence trail and the named upstream ask (add `roles` to
 > `IUpdateContactRequest`, mirroring `dto4contactus.SetRolesRequest` — a
 > `sneat-ext-contracts` change, out of this repo's reach, and sharper than
 > Decision 0002's existing, vaguer "groupIDs isn't wired up" note).
+>
+> **Server-side authorization on that write is version-gated, not
+> unconditional — corrected after adversarial review found the first cut of
+> this note overclaimed it.** `facade4contactus.validateContactRoleWrite`
+> (which gates the write through core-modules' `ValidateSpaceMemberRoleWrite`)
+> was introduced in `contactus/backend v0.2.0`. Production runs `v0.1.14` as
+> of this writing — three releases earlier, where that gate does not exist at
+> all and `update_contact`'s roles path accepts any string from any space
+> member with no check whatsoever. The Group write functions correctly in
+> both eras (nothing rejects `group:<id>` either way), but "server-enforced"
+> is only true from `v0.2.0` onward, once the pending batched
+> contactus/backend pin bump ships. See `group-membership.service.ts`'s
+> header comment and decision 0002's Observed Consequences for the full,
+> version-qualified claim.
 >
 > **What shipped:** a Groups list with an empty state
 > (`ac:groups-empty-state`); a create flow that takes a name and at least one
@@ -686,7 +700,7 @@ Tasks 1,2,3,4,5,6,7,9,12,13,14 shipped in PR #25 (2026-09-02, 'the school's peop
 
 The --tasks=complete pass above swept every task, including these four, which PR #25 explicitly did NOT ship. Correcting them back to blocked: Task 8 (Groups) deferred as a scheduling call recorded in the PR #25 commit message (now also in the task body) — the groups route renders NotBuiltYetPageComponent. Tasks 10-11 (Schedule) blocked on the sneat-go calendarius pin (v0.6.5 deployed vs v0.6.14/v0.6.15 needed), same blocker sneat-apps PR #3503 is independently waiting on. Task 15 (authenticated e2e harness) was never attempted and is transitively blocked on Tasks 8 and 11, which it depends on -- leaving it complete would be a new overclaim of exactly the kind this reconciliation exists to remove.
 
-**Reconciled Blocked → Complete, Task 8 only (phase B).** The `sneat-core-modules` role-write policy this task's design was queued behind landed at v0.68.1; schoolus's own pin was bumped to it. A Groups list, create flow (name + at least one existing member), Group detail/roster and add-existing-member pages shipped, all writing the `group:<id>` / paired `group-name:<id>:<name>` tags through a real, server-enforced contactus write — see Task 8's own body above for the client-contract gap this hit and how it was worked around (`GroupMembershipService` calling `contactus/update_contact` directly, not through the incomplete `CONTACT_SERVICE.updateContact()` wrapper). Verified: `ext-schoolus-ui`/`schoolus-app` lint, test and build all green; `prod-smoke.spec.ts`'s route walk extended with the three new routes and run locally against the production bundle (24/24 passing). Task 15 remains blocked — it also depends on Task 11 (Schedule), still gated on the `sneat-go` calendarius pin — so this reconciliation touches only Task 8's own status line, not Task 15's.
+**Reconciled Blocked → Complete, Task 8 only (phase B).** The `sneat-core-modules` role-write policy this task's design was queued behind landed at v0.68.1; schoolus's own pin was bumped to it. A Groups list, create flow (name + at least one existing member), Group detail/roster and add-existing-member pages shipped, all writing the `group:<id>` / paired `group-name:<id>:<name>` tags through a real, already-deployed contactus write — see Task 8's own body above for the client-contract gap this hit and how it was worked around (`GroupMembershipService` calling `contactus/update_contact` directly, not through the incomplete `CONTACT_SERVICE.updateContact()` wrapper), **and for the version-gated caveat on that write's server-side authorization** — an adversarial review of this PR found the original text here overclaimed it as unconditionally "server-enforced" when production's deployed contactus pin (v0.1.14) predates the gate (introduced in v0.2.0); corrected in place, in Task 8's body and in decision 0002. Verified: `ext-schoolus-ui`/`schoolus-app` lint, test and build all green (75 frontend tests: 52 ext-schoolus-ui + 1 ext-schoolus-runtime + 22 schoolus-app — corrected from an initial miscount of 94 in the PR's own commit message); `prod-smoke.spec.ts`'s route walk extended with the three new routes and run locally against the production bundle (24/24 passing). Task 15 remains blocked — it also depends on Task 11 (Schedule), still gated on the `sneat-go` calendarius pin — so this reconciliation touches only Task 8's own status line, not Task 15's.
 
 Evidence: PR #25, PR #24, PR #23, this change (Groups phase B, wb worktree `groups-phase-b`)
 *This document follows the https://specscore.md/plan-specification*
