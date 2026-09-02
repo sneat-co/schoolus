@@ -235,27 +235,65 @@ member of the school Space.
   `contact-group` constraint's values.
 - **People** — [school-people](../school-people/README.md) is where a missing
   date of birth is added.
-- **Not the Window model, and deliberately not dependent on it** —
-  [family-window](../family-window/README.md), over
+- **The enrolment form is Formius', not ours.** Backstage **FD13 part 2**
+  (2026-09-02) gives the school an **enrolment data policy** — the minimum set of
+  fields an enrolment requires, each needed *at booking* or *before the first
+  occurrence*, set once for the school and overridable per class or session. The
+  platform owns which **graph** fields it requires, because `DoB` and gender feed
+  the eligibility gates; **Formius owns the form editor, the field definitions
+  and the responses**, and a school's own questions ("which instrument, and how
+  long have they played?") are authored there. This Feature specifies **no form
+  builder**, and the school's settings screen for it is a Formius surface mounted
+  in `schoolus`.
+- **Independent of the Window model FOR ROOM HIRE; dependent on it for family
+  enrolment** — [family-window](../family-window/README.md), over
   [`backstage/WINDOW-MODEL.md`](https://github.com/sneat-co/backstage/blob/main/WINDOW-MODEL.md).
-  That capability governs scoped *reads* of the school's Space. This Feature is
-  a policy-gated *write*. An outside hirer never reads the school; a parent
-  enrolling a child writes one enrolment. The two meet only **after** an
-  enrolment is confirmed, when the question becomes what the parent may then
-  see — and that is `family-window`'s question. Neither Feature should acquire a
-  dependency on the other without a decision that says so.
+  That capability governs scoped *reads* of the school's Space; this Feature is a
+  policy-gated *write*. **An outside hirer never reads the school**, so the
+  room-hire half stands alone and always will.
+
+  The **family-enrolment half does not.** Backstage FD9/FD13 (2026-09-02) put the
+  enrolment on the Window model's **Path B**: the school-side contact is minted
+  and linked to the family record, and Path B's confirmation rides *this* model's
+  `confirmationMode` — a link naming a contact the enrolment creates may confirm
+  by policy, while one naming a pre-existing or already-held contact always goes
+  to a human, whatever the class is set to. So the two capabilities are coupled
+  at exactly one point, in exactly one direction, and that coupling is now
+  written down rather than denied.
 
 ## Not Doing
 
 - **Any backend code in this repo.** Design only, and the mechanism is not ours.
-- **Deciding how a non-member's right to act for a subject is established.**
-  Backstage FD4 is now **ratified in shape** — reservability is per-asset /
-  per-happening / per-slot configuration, not a route property — but the
-  caller→subject link is still open, because `guardian` is not a contactus role.
-  Until it is answered, enrolments here are entered by staff. That is now true
-  for **every** consumer, not just schools: the 2026-09-02 OQ9 ratification made
-  a club's guardians window holders too, so no product has a near-term path for a
-  guardian to enrol their own child.
+- **Deciding how a non-member's right to act for a subject is established, for a
+  ROOM HIRE.** Backstage FD4 is **ratified in shape** — reservability is
+  per-asset / per-happening / per-slot configuration, not a route property. A
+  hall hirer books for themself and has no subject relation to establish, so
+  room-hire bookings stay staff-mediated for now, and nothing in this Feature
+  changes that.
+
+  **Family enrolment is a different case and is no longer open.** The
+  caller→subject link **is** answered for the family path by
+  [`family-window#REQ:family-initiated-enrollment`](../family-window/README.md)
+  and `WINDOW-MODEL.md` §3b — OQ6, ratified 2026-09-02: **both directions,
+  contact linking, not codes.** Backstage **FD9** and **FD13** (both ratified
+  2026-09-02) then specified the enrolment entry itself, and it is one path:
+
+  > **A parent picks the person from their own family space — a family member, a
+  > family contact, or themself — or adds someone new; the platform mints (or
+  > reuses) a **school-side contact linked both ways** to that record, copies
+  > exactly the fields this school's enrolment data policy requires, and the
+  > reservation names the **school-side** record.**
+
+  An enroller with no family space gets the same form with the pick step empty:
+  the child is typed in and the school-side contact is created by the booking,
+  with its provenance recorded. **A booking never attaches to a pupil the school
+  already holds** — reaching an existing record is the contact-linking flow, and
+  it always reaches a human. So the earlier statement that *"enrolments here are
+  entered by staff … true for every consumer"* is **superseded**: it was written
+  before FD9/FD13 and is now wrong rather than merely cautious.
+
+  *(This is the edit the family-window plan schedules as **Task 31**; it is done
+  by the PR that carries this change.)*
 - **Taking money for a room hire.** A deposit is modelled as a *condition* on
   confirmation, satisfiable by an administrator marking it received; charging
   runs over the shared payment rail later. Note what is **not** deferred with it:
@@ -293,6 +331,10 @@ member of the school Space.
   instant enrolment and a queue; this should be a migration task, not a
   discovery. A school is the consumer most likely to be asked
   this question by a family, and least able to answer it from engineering.
+  **FD13 part 2 halves the problem without solving it:** a school that marks
+  `DoB` required collects it from every *new* enrolment at the form, so the
+  escalation load is bounded to the imported roll rather than growing with it.
+  The backfill is still a migration task.
 - **May a head of department override a failed age limit?** Admitting a
   nine-year-old to a 10+ class is a normal school act. Backstage FD3 decides
   whether the override exists and whether it is logged.
