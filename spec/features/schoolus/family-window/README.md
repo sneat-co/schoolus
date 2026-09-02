@@ -167,9 +167,29 @@ another family's child and have the link confirm by policy rather than by a huma
 a link is confirmed, nothing projects and no scope is granted.
 
 A second claim on a child who already has a holder is consequently **always** a human
-decision at the school. What that person is shown and which outcomes they may choose —
-including allowing two concurrent holders, which is legitimate for separated parents — is
-platform Open Question 12 and is not settled here.
+decision at the school — and what that person may decide was **ratified on 2026-09-02**
+(platform Open Question 12):
+
+- **A student MAY have several concurrent holders.** School Portal MUST support any
+  number of verified guardians on one student, each with their own separately-revocable
+  window projecting into their own home Space. Separated parents both see the timetable,
+  and revoking one MUST NOT affect the other.
+- **Staff MUST be able to set a per-student `restricted` lock** — for a court order or a
+  custody dispute — which refuses **every** new access request for that student until
+  staff clear it, whatever the class's enrolment policy says.
+
+Because the lock gates **new** access only, School Portal MUST make clear, wherever the
+lock is offered, that it does **not** revoke access someone already holds; ending an
+existing holder's grant is the separate operation in
+`REQ:two-distinct-revocations`. Presenting it otherwise would give staff false comfort
+in precisely the situation the lock exists for.
+
+It MUST also not imply the lock is comprehensive. A parent can share their child's
+calendar — including the lessons already projected into their own family Space — from
+**their own** Space, with no school involvement (platform §3c, Path 2). That sharing is
+outside School Portal entirely and the lock cannot reach it. A school enforcing a court
+order via the lock has restricted **its own** disclosures; whether the family is
+separately bound is not something School Portal knows or should claim to.
 
 This is the ratified alternative to an access-code flow — the founder was explicit that
 this path *"should not involve codes"*.
@@ -302,6 +322,20 @@ grant is always a host-side operation, whichever surface offers the button.
 **When** a second adult submits a family-initiated link naming that same student
 **Then** the second claim is held for a human decision rather than granted, the existing holder's Window is unchanged and not revoked, and nothing is projected for the second claimant while it waits.
 
+### AC: two-guardians-can-hold-one-student (verifies REQ:family-initiated-enrollment)
+
+**Scenario:** separated parents both see the timetable
+**Given** a student with one confirmed Window holder, and a second guardian whose claim the school has approved
+**When** both windows are active and the student is confirmed onto a weekly lesson
+**Then** the lesson is projected into **both** holders' home Spaces; and when one holder's window is ended, the lesson remains on the other holder's calendar and their detail endpoints keep resolving.
+
+### AC: a-restricted-student-accepts-no-new-access (verifies REQ:family-initiated-enrollment)
+
+**Scenario:** a court order stops new access, and staff are told what it does not do
+**Given** a student whose record staff have marked `restricted`, at a school whose class policy is `instant`
+**When** any new access request is made for that student — a family-initiated link, or a claim of a staff-issued invite
+**Then** every one is refused while the lock is set, regardless of policy; an existing holder's window continues to work unchanged; and the surface that offers the lock states that it does not revoke access already granted.
+
 ### AC: teacher-card-carries-professional-fields-only (verifies REQ:teacher-contact-copied-to-family)
 
 **Scenario:** the family gets the teacher's card, not the teacher's life
@@ -381,6 +415,14 @@ grant is always a host-side operation, whichever surface offers the button.
 
 - **Re-specifying the access model here.** It is a platform capability with four
   consumers. A schoolus-local copy would drift, and a drifted privacy floor is a bug.
+- **Family-side calendar sharing (platform §3c, Path 2).** A parent sharing their
+  child's *full aggregated* calendar — school lessons plus sports club, dentist,
+  anything the family keeps — from their own family Space is **not** School Portal's to
+  build, and probably the more common way a separated parent gets access. The school is
+  not the grantor, has no say and no visibility, and the `restricted` lock does not
+  apply. It belongs to the family-identity direction. School Portal's job is to keep
+  what it projects accurate and minimal; what a family does with its own Space
+  afterwards is the family's.
 - **A student portal.** The same mechanism with `relation: self`, but a separate
   surface with its own age and consent questions. Committed, sequenced after the
   parent window.
