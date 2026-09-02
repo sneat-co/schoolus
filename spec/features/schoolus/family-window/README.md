@@ -212,7 +212,22 @@ On enrolment, the teacher's contact MUST be **copied** into the family Space and
 address book.
 
 The copy MUST carry **professional fields only** — how the teacher is addressed, their
-teaching role, the classes **this child** attends, and school-provided contact channels.
+teaching role, the classes **this child** attends, and whichever contact channel the
+school has configured for that teacher.
+
+**The card MUST always reach enrolled families, and the school MUST control its content
+per teacher**, choosing one of three tiers: the teacher's **direct** work email and
+phone; the **front-office** number in place of them; or **identity-only** — name and
+role with **no contact details at all**, the family reaching that teacher through School
+Portal itself. School Portal MUST NOT offer a teacher a switch to suppress their own
+card, and MUST NOT force direct contact details on them: the preference is settled
+between the teacher and the school and recorded as this configuration.
+
+**Identity-only depends on a communication channel School Portal does not yet have.** A
+family holding a name-and-role-only card has exactly one route to that teacher — through
+the portal — so that tier MUST NOT ship before portal messaging exists. It is recorded
+here as a requirement on the future announcements/messaging work, not designed in this
+Feature.
 
 It MUST stay **synced while the child is enrolled with that teacher AND the teacher
 remains employed by the school**, so a teacher's new work number reaches the families
@@ -364,7 +379,21 @@ grant is always a host-side operation, whichever surface offers the button.
 **Scenario:** the family gets the teacher's card, not the teacher's life
 **Given** a confirmed enrolment in a class taught by a teacher who also teaches two other classes
 **When** the teacher's contact is copied into the family Space
-**Then** the family's copy carries the teacher's name, teaching role, this child's class and the school-provided contact channels; it carries no date of birth, gender, personal address, personal phone, no reference to the other two classes, and no `userID` or account identity; and it records the date it was taken.
+**Then** the family's copy carries the teacher's name, teaching role, this child's class and whichever contact channel the school configured for them; it carries no date of birth, gender, personal address, personal phone, no reference to the other two classes, and no `userID` or account identity; and it records the date it was taken.
+
+### AC: identity-only-card-carries-no-contact-details (verifies REQ:teacher-contact-copied-to-family)
+
+**Scenario:** a teacher whose school has configured identity-only
+**Given** two teachers of the same child — one configured `direct`, one configured `identity-only`
+**When** both cards are copied into the family Space
+**Then** the direct teacher's card carries their work email and phone, the identity-only teacher's card carries name and role and **no contact details of any kind**, neither card is absent, and the identity-only card offers the family a route to that teacher through School Portal rather than a dead end.
+
+### AC: a-student-taking-control-sees-and-can-revoke-holders (verifies REQ:two-distinct-revocations)
+
+**Scenario:** control transfers on the claim, not on a birthday
+**Given** a student with two guardian holders, whose date of birth has passed the age of majority
+**When** no claim has been made
+**Then** nothing has changed — both guardian windows are active and projecting; and **when** the student claims their own account, they are shown both holders, may revoke either, the one they keep continues unchanged, and a subsequent school-initiated grant over them is not activated until the student consents to it as well.
 
 ### AC: teacher-card-syncs-while-enrolled (verifies REQ:teacher-contact-copied-to-family)
 
@@ -477,10 +506,13 @@ grant is always a host-side operation, whichever surface offers the button.
   and a poor word to show a parent. Whether School Portal renders its own label over
   the platform value, or waits for a ratified role, is Open Question 1 of the platform
   document and is not schoolus' to answer alone.
-- **What happens when a student turns 18?** The guardian window must end and a `self`
-  window replace it. DOB is optional on a contact and the age of majority is
-  jurisdictional. Platform Open Question 2 — legal as much as product, and the one
-  most likely to be got wrong quietly.
+- **When a student takes control, what does School Portal show them?** Platform Open
+  Question 2 is **resolved** — nothing happens at a birthday, and control transfers when
+  the adult student **claims their own account**: they see every existing holder and may
+  revoke each, and from then on any new grant over them needs their consent as well as
+  the school's. What remains for this Feature is the surface: how the student is shown
+  their holders, and how a school-initiated grant asks an adult student for consent
+  without becoming a second approval queue nobody empties.
 - **Does a school need to see that two students share a household?** The projection
   index necessarily records a home-Space id inside the school's own Space. It grants
   no access, but it is inferable. Platform Open Question 5.
