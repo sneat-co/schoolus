@@ -41,6 +41,7 @@ a platform fact and is recorded in
 | [staff-invites](staff-invites/README.md) | Inviting a teacher or administrator over the Invitus chain, reusing the shared contactus invite and join pages. |
 | [school-landing](school-landing/README.md) | Landing copy sharpened for music and language schools, and corrected so no unbuilt capability is marked "Live now". |
 | [family-window](family-window/README.md) | The parent-facing surface — a parent sees only their own child, and the child's lessons surface on the family calendar. A stub over the platform Window model; not in v1. |
+| [room-hire-and-enrolment-policy](room-hire-and-enrolment-policy/README.md) | Letting rooms the way a community centre does, and marking a class immediately bookable or needing confirmation with age/gender limits — over the platform Reservation model, with no mechanism of its own. |
 
 ## Problem
 

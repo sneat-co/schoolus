@@ -1,0 +1,228 @@
+---
+format: https://specscore.md/feature-specification
+status: Draft
+---
+
+# Feature: room-hire-and-enrolment-policy
+
+> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/sneat-co/schoolus/spec/features/schoolus/room-hire-and-enrolment-policy?op=explore) | [Edit](https://specscore.studio/app/github.com/sneat-co/schoolus/spec/features/schoolus/room-hire-and-enrolment-policy?op=edit) | [Ask question](https://specscore.studio/app/github.com/sneat-co/schoolus/spec/features/schoolus/room-hire-and-enrolment-policy?op=ask) | [Request change](https://specscore.studio/app/github.com/sneat-co/schoolus/spec/features/schoolus/room-hire-and-enrolment-policy?op=request-change) |
+**Status:** Draft
+**Date:** 2026-09-02
+**Owner:** alex
+**Source Ideas:** [school-portal](https://github.com/sneat-co/backstage/blob/main/spec/ideas/school-portal.md)
+**Supersedes:** —
+
+## Summary
+
+Two founder requirements (2026-09-02), which are one mechanism:
+
+> "Schools should be able to rent out rooms the same way as community centers."
+
+> School admin marks happenings as **immediately bookable** vs **needing
+> confirmation**, and sets eligibility **limits** — e.g. participant age (over
+> 10), or single-gender classes.
+
+**This Feature deliberately specifies no mechanism of its own.** The mechanism
+is the platform Reservation model
+([`backstage/RESERVATION-MODEL.md`](https://github.com/sneat-co/backstage/blob/main/RESERVATION-MODEL.md),
+[ADR 0023](https://github.com/sneat-co/backstage/blob/main/docs/decisions/0023-reservation-model-shared-venue-rental-and-enrolment-policy.md)),
+of which `schoolus` is the **second** consumer — `communitycentrum` designed it
+first ([its decision 0007](https://github.com/sneat-co/communitycentrum/blob/main/spec/decisions/0007-booking-model-is-a-platform-capability.md)),
+`gametable` and `sneat.club` follow.
+
+What this Feature owns is the school's side of it: which constraint kinds a
+school admin is offered, what a family is told when their child is not eligible,
+and the fact that a school letting a hall is not a new product.
+
+## Problem
+
+A school has rooms that sit empty at weekends and a hall that a yoga teacher, a
+Scout troop or a birthday party would pay to use. It also has classes with real
+entry rules — a beginners' guitar course that assumes a child can hold the
+instrument, a girls' PE session that exists because of the changing rooms.
+
+Both are refusals a server has to make, and both are currently unmakeable:
+
+- **Nothing enforces enrolment terms.** `POST /v0/happenings/add_participants`
+  in Calendarius performs no capacity, policy or eligibility check at all —
+  participants are unbounded. Four separate `ConfirmationMode` types exist in
+  the fleet (Calendarius, Assetus, Bookius, Eventius) and, as of 2026-09-02,
+  none of them changes any production booking.
+- **Nothing lets a school hire a room.** There is no venue asset, no room
+  containment and no conflict detection in any product's shipped code.
+
+The trap this Feature exists to avoid is writing a fifth confirmation mode and a
+school-shaped copy of `communitycentrum`'s venue model. The founder's phrasing —
+*"the same way as community centers"* — is the requirement, not a comparison.
+
+## Behavior
+
+### The school does not own this mechanism
+
+#### REQ: mechanism-is-platform
+
+Room hire and enrolment policy for `schoolus` MUST be delivered by the platform
+Reservation model, and this repo MUST NOT introduce a school-local booking
+store, a school-local confirmation-mode enum, a school-local eligibility model,
+or a school-local conflict check. A school room MUST be an Assetus asset under
+the school's venue asset, exactly as a community centre's room is. Where a
+school need cannot be met by the platform model, it MUST be raised as a change
+to that model rather than satisfied locally.
+
+### What a school admin can set
+
+#### REQ: admin-sets-enrolment-policy
+
+A school administrator MUST be able to set, per class or course and per room:
+whether a request is **confirmed on submit** or **needs approval**, and an
+eligibility limit list drawn from the platform constraint vocabulary. The school
+surface MUST offer at minimum `age-min`, `age-max`, `gender` and
+`contact-group` (the school's own groups, per
+[school-groups](../school-groups/README.md)). The two-way *immediately bookable
+/ needs confirmation* control the founder described is the platform's
+requirements set rendered for schools; it MUST NOT be persisted as a separate
+school-only field.
+
+### Refusals are honest, and missing data is not a refusal
+
+#### REQ: eligibility-is-honest
+
+Every eligibility limit MUST be stated on the class's own surface before anyone
+attempts to enrol. Where a named student fails a limit, the response MUST name
+the **limit** ("this course is for ages 10 and over") and MUST NOT disclose the
+student's date of birth, gender or age. Where the school does not hold the data
+a limit needs — no date of birth recorded, or a gender recorded as `unknown` —
+the enrolment MUST be refused **and** the response MUST say what is missing and
+who can supply it, rather than presenting as a bare ineligibility. Enrolment
+MUST be refused, never admitted, when the data is missing.
+
+### Letting a room is not a different product
+
+#### REQ: hire-is-the-same-surface
+
+A school letting a room to an outside hirer MUST use the same asset, capacity,
+availability and conflict model as its own timetable, so that a Saturday
+birthday party and a Tuesday guitar lesson cannot be booked into the same room
+at the same time. A hirer's booking MUST NOT require the hirer to become a
+member of the school Space.
+
+## Acceptance Criteria
+
+### AC: no-school-local-confirmation-enum (verifies REQ:mechanism-is-platform)
+
+**Scenario:** the fifth confirmation mode is not written
+**Given** the founder's requirement that a school mark a class immediately bookable or needing confirmation
+**When** that requirement is implemented
+**Then** it is stored as the platform requirements set, and no new confirmation-mode type exists in this repo.
+
+### AC: school-room-is-a-venue-sub-asset (verifies REQ:mechanism-is-platform)
+
+**Scenario:** a school hall is the same shape as a community centre's hall
+**Given** a school that records its building and its rooms
+**When** the rooms are created
+**Then** they are Assetus sub-assets of the school's venue asset, and a booking of the whole building excludes a booking of any room within it.
+
+### AC: admin-sets-an-age-limit (verifies REQ:admin-sets-enrolment-policy)
+
+**Scenario:** a beginners' course for ages 10 and over
+**Given** an administrator editing a course
+**When** they set a minimum age of 10 and leave confirmation as immediate
+**Then** the limit is stored as a platform eligibility constraint and the course states it publicly.
+
+### AC: underage-student-is-refused-without-disclosure (verifies REQ:eligibility-is-honest)
+
+**Scenario:** a child who is genuinely too young
+**Given** a course limited to ages 10 and over and a student whose recorded date of birth makes them 8 at the first lesson
+**When** an enrolment is attempted
+**Then** it is refused, the response names the age limit, and it does not state the student's age or date of birth.
+
+### AC: missing-date-of-birth-fails-closed-and-says-so (verifies REQ:eligibility-is-honest)
+
+**Scenario:** the school never recorded a birthday
+**Given** a course limited to ages 10 and over and a student whose date of birth is not recorded
+**When** an enrolment is attempted
+**Then** it is refused, and the response says the date of birth is needed and who can add it — not that the student is too young.
+
+### AC: enrolment-is-refused-server-side (verifies REQ:eligibility-is-honest)
+
+**Scenario:** the browser is not the gate
+**Given** a course whose limits the caller does not meet
+**When** the enrolment request is sent directly to the API, bypassing the school portal UI
+**Then** it is refused by the server and nothing is written.
+
+### AC: hirer-and-timetable-cannot-collide (verifies REQ:hire-is-the-same-surface)
+
+**Scenario:** the birthday party and the guitar lesson
+**Given** a school hall booked by an outside hirer on Saturday afternoon
+**When** an administrator schedules a lesson in that hall at an overlapping time
+**Then** it is refused, naming the room, the existing booking and the time.
+
+### AC: hirer-is-not-a-school-member (verifies REQ:hire-is-the-same-surface)
+
+**Scenario:** renting a hall does not open the school
+**Given** an outside hirer who has booked a room
+**When** their access is examined
+**Then** they are not in the school Space's membership and can see nothing of the school beyond their own booking.
+
+## Architecture & Dependencies
+
+- **The platform model** —
+  [`backstage/RESERVATION-MODEL.md`](https://github.com/sneat-co/backstage/blob/main/RESERVATION-MODEL.md)
+  and [ADR 0023](https://github.com/sneat-co/backstage/blob/main/docs/decisions/0023-reservation-model-shared-venue-rental-and-enrolment-policy.md).
+  Enforcement is server-side in `calendarius/backend`, inside the transaction
+  that writes the reservation. No schoolus backend code enforces any of it.
+- **The first consumer's design** — `communitycentrum` decisions 0001–0005 and
+  its `booking-policy` Feature, promoted to platform by its decision 0007.
+  Reading them is the fastest way to understand what a school room *is*.
+- **Eligibility inputs** — a student's date of birth and gender come from their
+  Contactus contact (`DoB`, `Gender` on `ContactBrief`), read authoritatively
+  inside the enforcement transaction. Neither is reliably populated today: `DoB`
+  is optional with no default, and `Gender` is filled in as the string
+  `"unknown"` at contact creation, so "missing" is the expected case rather than
+  the exception. This is why `REQ:eligibility-is-honest` is written the way it
+  is.
+- **Groups** — [school-groups](../school-groups/README.md) supplies the
+  `contact-group` constraint's values.
+- **People** — [school-people](../school-people/README.md) is where a missing
+  date of birth is added.
+- **Not the Window model, and deliberately not dependent on it** —
+  [family-window](../family-window/README.md), over
+  [`backstage/WINDOW-MODEL.md`](https://github.com/sneat-co/backstage/blob/main/WINDOW-MODEL.md).
+  That capability governs scoped *reads* of the school's Space. This Feature is
+  a policy-gated *write*. An outside hirer never reads the school; a parent
+  enrolling a child writes one enrolment. The two meet only **after** an
+  enrolment is confirmed, when the question becomes what the parent may then
+  see — and that is `family-window`'s question. Neither Feature should acquire a
+  dependency on the other without a decision that says so.
+
+## Not Doing
+
+- **Any backend code in this repo.** Design only, and the mechanism is not ours.
+- **Deciding who may enrol without being a school-Space member.** That is the
+  platform's open question (backstage FD4) and it gates every public surface
+  here. Until it is answered, enrolments are entered by staff.
+- **Taking money for a room hire.** A deposit is modelled as a *condition* on
+  confirmation, satisfiable by an administrator marking it received; charging
+  runs over the shared payment rail later.
+- **Waiting lists** for a full class. A real school need, and a fourth
+  reservation state the platform has not specified.
+- **A public lettings marketplace.** Whether a school advertises its rooms at
+  all, and under whose brand, is a product-shape question (backstage FD6).
+
+## Open Questions
+
+- **Does `schoolus` grow a hirer-facing public surface, or do a school's
+  lettings run through NoticeBoard.cc as a second Space?** The mechanism is
+  identical either way; the funnel consequences are not. Backstage FD6.
+- **How does a single-gender class treat `nonbinary`, `other`, `undisclosed` and
+  `unknown`?** Backstage FD1. A school is the consumer most likely to be asked
+  this question by a family, and least able to answer it from engineering.
+- **May a head of department override a failed age limit?** Admitting a
+  nine-year-old to a 10+ class is a normal school act. Backstage FD3 decides
+  whether the override exists and whether it is logged.
+- **Which surface does a parent enrol from, and under whose branding?** The
+  onboarding doctrine says school-branded first contact. The enrolment gate does
+  not care; the funnel does.
+
+---
+*This document follows the https://specscore.md/feature-specification*
