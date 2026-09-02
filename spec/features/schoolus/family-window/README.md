@@ -184,6 +184,13 @@ existing holder's grant is the separate operation in
 `REQ:two-distinct-revocations`. Presenting it otherwise would give staff false comfort
 in precisely the situation the lock exists for.
 
+It MUST also not imply the lock is comprehensive. A parent can share their child's
+calendar — including the lessons already projected into their own family Space — from
+**their own** Space, with no school involvement (platform §3c, Path 2). That sharing is
+outside School Portal entirely and the lock cannot reach it. A school enforcing a court
+order via the lock has restricted **its own** disclosures; whether the family is
+separately bound is not something School Portal knows or should claim to.
+
 This is the ratified alternative to an access-code flow — the founder was explicit that
 this path *"should not involve codes"*.
 
@@ -408,6 +415,14 @@ grant is always a host-side operation, whichever surface offers the button.
 
 - **Re-specifying the access model here.** It is a platform capability with four
   consumers. A schoolus-local copy would drift, and a drifted privacy floor is a bug.
+- **Family-side calendar sharing (platform §3c, Path 2).** A parent sharing their
+  child's *full aggregated* calendar — school lessons plus sports club, dentist,
+  anything the family keeps — from their own family Space is **not** School Portal's to
+  build, and probably the more common way a separated parent gets access. The school is
+  not the grantor, has no say and no visibility, and the `restricted` lock does not
+  apply. It belongs to the family-identity direction. School Portal's job is to keep
+  what it projects accurate and minimal; what a family does with its own Space
+  afterwards is the family's.
 - **A student portal.** The same mechanism with `relation: self`, but a separate
   surface with its own age and consent questions. Committed, sequenced after the
   parent window.
