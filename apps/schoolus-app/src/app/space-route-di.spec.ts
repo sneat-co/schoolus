@@ -120,15 +120,15 @@ describe('schedule route DI (plan task 10 — calendarius week view)', () => {
     //
     // NOTE ON WHAT THIS TEST DOES NOT PROVE: CalendariusSpaceService is
     // registered here as a bare-class `providers: [CalendariusSpaceService]`
-    // entry (component- and route-level, matching CalendarComponent's own
-    // precedent) — TestBed.overrideProvider cannot intercept that shape (tried
-    // both placements while building this test; the override silently no-ops
-    // and the real class keeps constructing), so this run reads real,
-    // unresolving Firestore data for a probe space that does not exist. That
-    // is fine for THIS test (DI wiring only) but means the week view's actual
-    // empty/populated CONTENT is not asserted here — see
-    // weekly-schedule.logic.spec.ts for that, tested as a pure function
-    // instead, deliberately DI-free.
+    // entry (CalendarComponent's own precedent) — TestBed.overrideProvider
+    // cannot intercept that shape (tried while building this test; the
+    // override silently no-ops and the real class keeps constructing), so
+    // this run reads real, unresolving Firestore data for a probe space that
+    // does not exist. That is fine for THIS test (DI wiring only) but means
+    // the week view's actual empty/populated CONTENT is not asserted here.
+    // schoolus no longer computes that content itself either — the empty
+    // state is calendarius' own per-weekday "Nothing scheduled yet", not a
+    // schoolus banner (see WeeklySchedulePageComponent's header comment).
     configureTestBed();
 
     const fixture = TestBed.createComponent(App);
@@ -191,5 +191,40 @@ describe('schedule route DI (plan task 10 — calendarius week view)', () => {
 
     expect(navigated).toBe(true);
     expect(router.url).toContain('/space/company/c1/new-happening');
+  });
+
+  // ---------------------------------------------------------------------------
+  // MERGE-BLOCKING finding from adversarial review, fixed here.
+  // `HappeningFormComponent.createHappening()` on success does
+  // `if (RoutingState.hasHistory()) navController.pop(); else
+  // spaceNavService.navigateBackToSpacePage(space, 'calendar')`
+  // (calendarius/.../happening-form/happening-form.component.ts). `hasHistory()`
+  // is `history.length > 1` counted from `NavigationEnd` events in the CURRENT
+  // app instance (sneat-libs' RoutingState) — a full page load straight onto
+  // `/new-happening` (bookmark, refresh, shared link, PWA relaunch) has exactly
+  // one `NavigationEnd`, so the fallback fires. Proven in a real Chromium run
+  // against the built PR bundle before this fix: navigating straight to
+  // `/space/company/probe-school-id/calendar` (simulating that fallback) threw
+  // NG04002, because schoolus-routing.ts filtered `calendar` out of
+  // `calendariusRoutes` entirely — the lesson was created, the screen never
+  // moved, and the only visible next step was pressing "Create" again,
+  // duplicating it. schoolus-routing.ts now mounts a `calendar` -> `schedule`
+  // redirect; this asserts the post-create target actually resolves.
+  // ---------------------------------------------------------------------------
+  it('the post-create fallback target (calendar) resolves, not NG04002', async () => {
+    configureTestBed();
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    const navigated = await router.navigateByUrl('/space/company/c1/calendar');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(navigated).toBe(true);
+    // redirectTo: 'schedule' — the URL itself changes, proving Angular
+    // resolved and followed the redirect rather than landing on a "no match".
+    expect(router.url).toContain('/space/company/c1/schedule');
   });
 });

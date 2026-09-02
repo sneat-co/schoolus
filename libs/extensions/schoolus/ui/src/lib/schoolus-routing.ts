@@ -33,18 +33,44 @@ const weeklySchedulePage = () =>
 // (CalendarAddButtonsComponent / CalendarWeekdayComponent / DaySlotItemComponent
 // all call SCHEDULE_NAV_SERVICE / CalendarNavService with no guard) — without
 // them mounted, both are dead links (NG04002). calendarius' own 'calendar'
-// route is filtered out: this app's 'schedule' route is the entry point, with
-// its own school-branded shell, not calendarius' CalendarPageComponent.
+// page (CalendarPageComponent) is NOT reused: this app's 'schedule' route is
+// the entry point, with its own school-branded shell.
 //
 // This mounts calendarius' generic, unmodified happening pages — zero schoolus
-// code — so it is NOT school-schedule Task 11 (a schoolus-built lesson detail
-// with participants/price resolved via contactus briefs), which stays
-// unbuilt. It DOES make lesson creation mechanically reachable, which bears on
-// Open Question 4 ("does the Schedule create lessons?"); see the plan's Task
-// 10 note.
+// code — so it is NOT school-schedule Task 11 (a schoolus-built, read-only
+// lesson-detail surface with participants/price resolved via contactus
+// briefs), which stays unbuilt. The mounted 'happening/:happeningID' page
+// keeps calendarius' own native admin actions (edit, cancel & archive,
+// delete) — reused wholesale, not hidden. It DOES make lesson creation
+// mechanically reachable, which is Open Question 4's own answer ("the
+// Schedule create lessons through calendarius' own flow" — resolved; see the
+// plan's Open Questions).
 const calendariusHappeningRoutes: Route[] = calendariusRoutes.filter(
   (r) => r.path === 'new-happening' || r.path === 'happening/:happeningID',
 );
+
+// MERGE-BLOCKING finding from adversarial review, fixed here:
+// `HappeningFormComponent`'s post-create navigation
+// (calendarius/.../happening-form/happening-form.component.ts) does
+// `if (RoutingState.hasHistory()) navController.pop(); else
+// spaceNavService.navigateBackToSpacePage(space, 'calendar')` — and
+// `hasHistory()` is `history.length > 1` counted from `NavigationEnd` events
+// IN THE CURRENT APP INSTANCE (sneat-libs' RoutingState). A full page load
+// straight onto `/new-happening` (bookmark, refresh, shared link, PWA
+// relaunch) has exactly one `NavigationEnd`, so `hasHistory()` is false and
+// the fallback fires — landing on a route this app must therefore mount, or
+// the created lesson dead-ends on NG04002 with no visible error, and the
+// admin's likely next move (press "Create" again) duplicates it. Proven in a
+// real Chromium run against the built bundle before this fix.
+//
+// `schedule` stays the single entry point (not calendarius' own
+// CalendarPageComponent, which this app never mounts), so 'calendar' redirects
+// there rather than rendering a second calendar shell.
+const calendarRedirectRoute: Route = {
+  path: 'calendar',
+  redirectTo: 'schedule',
+  pathMatch: 'full',
+};
 
 // Space-scoped routes for the schoolus (School Portal) extension.
 export const schoolusRoutes: Route[] = [
@@ -184,5 +210,6 @@ export const schoolusRoutes: Route[] = [
     data: { title: 'Schedule' },
     loadComponent: weeklySchedulePage,
   },
+  calendarRedirectRoute,
   ...calendariusHappeningRoutes,
 ];

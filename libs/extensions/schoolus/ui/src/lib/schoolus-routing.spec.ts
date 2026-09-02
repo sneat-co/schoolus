@@ -59,8 +59,13 @@ describe('schoolusRoutes', () => {
     }
   });
 
-  it('lazy-loads every route via loadComponent', () => {
+  it('lazy-loads every route via loadComponent, except pure redirects', () => {
+    // 'calendar' is a redirect (-> 'schedule'), not a component — see the
+    // dedicated redirect test below. Every OTHER route must still lazy-load.
     for (const route of schoolusRoutes) {
+      if (route.redirectTo !== undefined) {
+        continue;
+      }
       expect(typeof route.loadComponent, `route "${route.path}"`).toBe(
         'function',
       );
@@ -91,14 +96,29 @@ describe('schoolusRoutes', () => {
     // 'schedule' must not be the old notBuiltYet placeholder any more, and the
     // routes calendarius' own week view navigates to unconditionally
     // ('new-happening' on "+", 'happening/:happeningID' on a slot tap) must be
-    // registered too — omitting either leaves a dead link (NG04002). See
-    // schoolus-routing.ts's own comment for the full reasoning.
-    for (const path of ['schedule', 'new-happening', 'happening/:happeningID']) {
+    // registered too — omitting either leaves a dead link (NG04002). 'calendar'
+    // is the post-create fallback target HappeningFormComponent navigates to
+    // when there is no router history (a fresh page load onto 'new-happening')
+    // — found missing in adversarial review (real NG04002 in Chromium), fixed
+    // as a redirect to 'schedule'. See schoolus-routing.ts's own comment for
+    // the full reasoning on each.
+    for (const path of [
+      'schedule',
+      'calendar',
+      'new-happening',
+      'happening/:happeningID',
+    ]) {
       expect(
         schoolusRoutes.some((r) => r.path === path),
         `missing route "${path}"`,
       ).toBe(true);
     }
+  });
+
+  it("'calendar' redirects to 'schedule' rather than rendering a second calendar shell", () => {
+    const route = schoolusRoutes.find((r) => r.path === 'calendar');
+    expect(route?.redirectTo).toBe('schedule');
+    expect(route?.pathMatch).toBe('full');
   });
 
   it('filters each people surface by its own roles', () => {

@@ -63,6 +63,11 @@ const ROUTES = [
   // "+" button and slot taps are not dead links (plan task 10).
   '/space/company/probe-school-id/new-happening',
   '/space/company/probe-school-id/happening/probe-happening-id',
+  // The post-create fallback target HappeningFormComponent navigates to when
+  // there is no router history (a fresh page load onto 'new-happening') —
+  // found missing in adversarial review (real NG04002), fixed as a redirect
+  // to 'schedule'.
+  '/space/company/probe-school-id/calendar',
   '/space/company/probe-school-id/new-person/student',
   '/space/company/probe-school-id/new-person/parent',
   '/space/company/probe-school-id/new-person/teacher',
