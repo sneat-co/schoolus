@@ -104,6 +104,26 @@ approval path exists, it MUST be refused rather than admitted. A staff member MA
 also override a **determined** failure case by case, recording who, when, why and
 which limit, on the enrolment record so it is auditable (platform FD3).
 
+### The school's door first, NoticeBoard.cc optionally
+
+#### REQ: rooms-are-listed-school-branded-first
+
+A school's rentable rooms MUST be published on a **school-branded "rooms for
+hire" page on the school's own portal** — a renter finds and books them through
+the school's door, under the school's name, so the rental traffic feeds the
+school's own funnel (founder ratification FD6, 2026-09-02; ECOSYSTEM-FUNNEL §1).
+Each school MAY **additionally** opt in to cross-listing its rooms on
+NoticeBoard.cc for local discovery; the opt-in MUST be per school and MUST be
+revocable. Both surfaces MUST sit on the same platform Reservation engine — this
+repo MUST NOT gain a second booking path for the cross-listed case. A room booked
+from either surface creates the same reservation in the school's Space, governed
+by the **school's** policy.
+
+Two shapes were considered and rejected by the ratification, and are recorded so
+they are not reintroduced: **portal-only**, which limits discovery to people who
+already know the school; and **NoticeBoard-only**, which would feed a school's
+rental traffic to another brand's surface.
+
 ### Letting a room is not a different product
 
 #### REQ: hire-is-the-same-surface
@@ -172,6 +192,20 @@ member of the school Space.
 **When** an administrator schedules a lesson in that hall at an overlapping time
 **Then** it is refused, naming the room, the existing booking and the time.
 
+### AC: rooms-for-hire-page-is-school-branded (verifies REQ:rooms-are-listed-school-branded-first)
+
+**Scenario:** the renter comes in through the school's door
+**Given** a school that has marked two rooms available for hire and has not opted in to cross-listing
+**When** a would-be hirer looks for them
+**Then** they are published on the school's own portal under the school's branding, and appear on no other product's surface.
+
+### AC: cross-listed-room-keeps-the-school-policy (verifies REQ:rooms-are-listed-school-branded-first)
+
+**Scenario:** one engine, two shopfronts
+**Given** a school that has opted in to cross-listing, and a hall whose policy requires approval and a deposit
+**When** a local resident finds that hall on NoticeBoard.cc and books it there
+**Then** the booking is created in the school's Space, requires the school's approval and the school's deposit, and the resident was told both before booking — not at submit.
+
 ### AC: hirer-is-not-a-school-member (verifies REQ:hire-is-the-same-surface)
 
 **Scenario:** renting a hall does not open the school
@@ -224,17 +258,22 @@ member of the school Space.
   guardian to enrol their own child.
 - **Taking money for a room hire.** A deposit is modelled as a *condition* on
   confirmation, satisfiable by an administrator marking it received; charging
-  runs over the shared payment rail later.
+  runs over the shared payment rail later. Note what is **not** deferred with it:
+  under backstage **FD8** the administrator's act is itself a money fact and is
+  recorded as an append-only entry on the reservation — no payrail reference, the
+  named staff member as actor — so the pre-rail path is auditable from the first
+  booking rather than retrofitted when charging arrives.
 - **Waiting lists** for a full class. A real school need, and a fourth
   reservation state the platform has not specified.
-- **A public lettings marketplace.** Whether a school advertises its rooms at
-  all, and under whose brand, is a product-shape question (backstage FD6).
+- **A lettings marketplace of our own.** FD6 settles that reach beyond the
+  school's own audience comes from an optional cross-listing to NoticeBoard.cc,
+  not from `schoolus` building a directory.
+- **The NoticeBoard.cc cross-listing surface itself**, which is
+  `communitycentrum`'s to build. This Feature owns the school-side page and the
+  opt-in.
 
 ## Open Questions
 
-- **Does `schoolus` grow a hirer-facing public surface, or do a school's
-  lettings run through NoticeBoard.cc as a second Space?** The mechanism is
-  identical either way; the funnel consequences are not. Backstage FD6.
 - **Should a school ever choose `charge-then-approve`?** Backstage FD7 is
   **ratified as configurable** per room / class / session, defaulting to
   `approve-then-charge`. The default is almost certainly right for a school: a
