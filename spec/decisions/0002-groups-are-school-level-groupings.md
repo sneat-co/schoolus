@@ -1,11 +1,11 @@
 ---
 format: https://specscore.md/decision-specification
-status: Draft
+status: Approved
 ---
 
 # Decision: A Group is a school-level grouping on the school's own contacts
 
-**Status:** Draft
+**Status:** Approved
 **Date:** 2026-09-02
 **Owner:** alex
 **Tags:** contactus,grouping,privacy,scope
@@ -224,7 +224,37 @@ participant now both key off the *same* contact id.
 
 ## Observed Consequences
 
-None observed yet. v1 is not built.
+**Groups phase B shipped** (plan task 8): a Groups list, create flow, roster
+page and add-existing-member flow, all writing `group:<id>` /
+`group-name:<id>:<name>` tags through contactus' live `create_contact` and
+`update_contact` endpoints.
+
+**The upstream ask sharpened, and turned out not to block shipping.** This
+decision's "Platform endpoints (all confirmed registered)" note verified the
+Go backend only. The published TypeScript contract had not caught up:
+`@sneat/extension-contactus-contract`'s `IUpdateContactRequest` (checked at
+0.12.7, latest on npm as of phase B) carries no `roles` field, and
+`@sneat/extension-contactus`'s concrete `CONTACT_SERVICE.updateContact()`
+(checked at 0.14.8, also latest) calls `validateUpdateContactRequest(request)`
+before posting — which throws for a roles-only body, so the typed wrapper
+cannot make this write at all. Phase B's `GroupMembershipService` calls
+`contactus/update_contact` directly through `SneatApiService` instead — the
+same real, already-deployed, server-enforced endpoint (confirmed:
+`facade4contactus.validateContactRoleWrite` gates it through
+`sneat-core-modules`' `ValidateSpaceMemberRoleWrite`, whose doc comment names
+`"group:<id>"` by name as an ordinary, always-writable role), bypassing only
+the incomplete client wrapper. **The named upstream ask is now precise:** add
+`roles?: { add?: readonly string[]; remove?: readonly string[] }` to
+`IUpdateContactRequest` and stop `validateUpdateContactRequest` rejecting a
+roles-only request, mirroring `dto4contactus.SetRolesRequest` exactly — a
+`sneat-ext-contracts` change, still out of this stream's scope, but now
+narrower than "thread `groupIDs` through" above.
+
+**Still true, and unchanged by phase B:** an empty Group cannot persist, a
+Group carries no description/emoji/teacher-of-record, and creating a BRAND
+NEW person as a Group's first member is not built (phase B's create flow only
+offers existing contacts — see plan task 8 for why that is a two-step path
+rather than a gap).
 
 ## Affected Features
 

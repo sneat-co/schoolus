@@ -43,7 +43,7 @@ import { SpaceServiceModule } from '@sneat/space-services';
 import { ClassName } from '@sneat/ui';
 import { combineLatest, of } from 'rxjs';
 import { catchError, distinctUntilChanged, map, switchMap } from 'rxjs/operators';
-import { isGroupRole, schoolTeacherRoles, hasAnyRole } from '../../school-roles';
+import { peopleRolesOf, schoolTeacherRoles, hasAnyRole } from '../../school-roles';
 
 // One person at the school: their name, their roles, and — for STAFF only —
 // the organiser action that matters, copying their invite link.
@@ -96,10 +96,10 @@ export class SchoolContactDetailsPageComponent extends SpaceBaseComponent {
     return contact ? memberContactTitle(contact) : 'Person';
   });
 
-  // Group membership rides the `roles` array under a reserved `group:` prefix
-  // and is not a role a human should be shown.
+  // Group membership rides the `roles` array under reserved prefixes
+  // (school-roles.ts) and is not a role a human should be shown.
   protected readonly $roles = computed(() =>
-    (this.$contact()?.brief.roles || []).filter((r) => !isGroupRole(r)),
+    peopleRolesOf(this.$contact()?.brief.roles),
   );
 
   // Only STAFF are invited. A student or a parent is a record, not a login —

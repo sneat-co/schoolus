@@ -1,0 +1,69 @@
+<ion-header>
+  <ion-toolbar color="light">
+    <ion-buttons slot="start">
+      <ion-back-button [text]="null" [defaultHref]="$defaultBackUrl()" />
+    </ion-buttons>
+    <ion-title
+      >🎼 Groups
+      @if ($space().brief?.title) {
+        &#64; {{ $space().brief?.title }}
+      }
+    </ion-title>
+    <ion-buttons slot="end">
+      <ion-button [routerLink]="newGroupUrl()" routerDirection="forward">
+        Create
+      </ion-button>
+      <ion-menu-button menu="mainMenu" />
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-card class="last-child-no-border">
+    @if ($error(); as error) {
+      <ion-item lines="none">
+        <ion-text color="danger" role="alert">{{ error }}</ion-text>
+      </ion-item>
+    } @else if ($groups(); as groups) {
+      @for (group of groups; track group.groupID) {
+        <ion-item
+          tappable
+          [routerLink]="groupUrl(group.groupID)"
+          routerDirection="forward"
+          detail="true"
+        >
+          <ion-label>
+            <h2>{{ group.name || group.groupID }}</h2>
+            <p>{{ group.memberIDs.length }} member{{ group.memberIDs.length === 1 ? '' : 's' }}</p>
+          </ion-label>
+        </ion-item>
+      } @empty {
+        <!-- An empty list is not the same thing as a missing capability:
+             this school simply has no groups yet — school-groups#ac:groups-empty-state. -->
+        <ion-item lines="none">
+          <ion-label class="ion-text-wrap">
+            <h2>No groups yet</h2>
+            <p>
+              Ensembles, choirs and language levels — create your first Group
+              and it will show up here.
+            </p>
+          </ion-label>
+        </ion-item>
+        <ion-item lines="none">
+          <ion-button
+            [routerLink]="newGroupUrl()"
+            routerDirection="forward"
+            size="default"
+          >
+            <ion-icon name="add-circle-outline" slot="start" />
+            Create a Group
+          </ion-button>
+        </ion-item>
+      }
+    } @else {
+      <ion-item lines="none">
+        <ion-skeleton-text [animated]="true" style="width: 60%" />
+      </ion-item>
+    }
+  </ion-card>
+</ion-content>

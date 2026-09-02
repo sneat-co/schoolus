@@ -325,19 +325,61 @@ links are `/join/company`.
 **Id:** task-8
 **Verifies:** schoolus/school-groups#ac:group-membership-tags-one-contact
 **Depends-On:** 6, 13
-**Status:** blocked
+**Status:** complete
 **Size:** M/L
 
-> **Deferred for v1's initial ship.** PR #25 (2026-09-02) shipped Tasks 1, 2,
-> 3, 4, 5, 6, 7, 9, 12, 13 and 14; this task was not among them. The
-> `groups` route renders `NotBuiltYetPageComponent` rather than a Groups
-> surface — an honest "not available yet" state (`school-navigation#REQ:
-> honest-placeholders`), not a partial or broken one. This was a scheduling
-> call recorded in the PR #25 commit message, not a failure; it is recorded
-> here, in the task body, so the reason is visible to anyone reading the plan
-> rather than only to whoever reads git log. Reopens to `planning` when
-> picked up for phase B — the create-with-first-member flow this task's own
-> re-scope above already specifies.
+> **Phase B, shipped.** Built once the role-write policy this task's design
+> depends on reached its final shape in `sneat-core-modules` (v0.68.1:
+> `ValidateSpaceMemberRoleWrite`, `AuthorityConferringSpaceMemberRoles`,
+> `group:`-prefixed roles named by the policy's own doc comment as an
+> ordinary, always-writable role). schoolus's own `sneat-core-modules` pin
+> was bumped `v0.65.13 → v0.68.1` as part of this work — schoolus's backend
+> does not itself call the role-write policy (Groups writes go through
+> contactus, not schoolus's backend), so this had no functional bearing on
+> the feature; it is a pin-hygiene move, done because it was asked for.
+>
+> **A second, more precise blocker surfaced during implementation, and was
+> worked around rather than left to defer the task again.** The plan's
+> "Platform endpoints (all confirmed registered)" note (Architecture section
+> above) verified the Go backend only. The published TypeScript contract had
+> not caught up to it: `@sneat/extension-contactus-contract`'s
+> `IUpdateContactRequest` (checked at 0.12.7, latest on npm) carries no
+> `roles` field, and `@sneat/extension-contactus`'s concrete
+> `CONTACT_SERVICE.updateContact()` (checked at 0.14.8, also latest) calls
+> `validateUpdateContactRequest(request)` before posting anything — which
+> throws for a roles-only body, so the typed wrapper cannot make this write
+> at all, however the request is typed on this end. `GroupMembershipService`
+> (`libs/extensions/schoolus/ui/src/lib/services/group-membership.service.ts`)
+> calls `contactus/update_contact` directly through `SneatApiService` instead
+> — the same real, already-deployed, server-enforced endpoint, bypassing only
+> the incomplete client wrapper, not the backend. Precedent for this pattern
+> is already in this repo: `SchoolusService`'s own handling of the dead
+> `getTimetable()` route. See that file's header comment for the full
+> evidence trail and the named upstream ask (add `roles` to
+> `IUpdateContactRequest`, mirroring `dto4contactus.SetRolesRequest` — a
+> `sneat-ext-contracts` change, out of this repo's reach, and sharper than
+> Decision 0002's existing, vaguer "groupIDs isn't wired up" note).
+>
+> **What shipped:** a Groups list with an empty state
+> (`ac:groups-empty-state`); a create flow that takes a name and at least one
+> EXISTING member before it commits (`ac:retry-does-not-duplicate`'s stable
+> client-minted `groupID`, `ac:group-membership-tags-one-contact`); a Group
+> page showing the roster and a link up to Groups, with an "add member" flow
+> for existing contacts (`ac:group-page-shows-roster`); "Group" throughout
+> the UI, the raw tag never rendered (`ac:ui-never-says-team-or-tag`); and a
+> `group-name:<id>:<name>` tag paired with every `group:<id>` write, so a
+> Group's display name survives without a group document
+> (`school-groups#REQ:group-membership-is-a-tag`), with a documented,
+> best-effort resolution when members would disagree (no write-timestamp
+> exists on `IContactBrief` to make that exact, so this is honestly
+> approximate rather than a hidden gap — see `school-groups.ts`).
+>
+> **Deliberately not built:** creating a BRAND NEW person as a Group's first
+> member — the create flow only offers EXISTING contacts. The two-step path
+> (add the person via Students/Teachers/Parents, then add them to a Group)
+> covers this without growing the picker into a second create-contact form.
+> Removing a member from a Group is also not built — no REQ or AC in the
+> Feature asks for it in v1.
 
 A Groups list with an empty state; a create flow that takes a Group name **and at least
 one member** (a name alone does not persist — see below); a Group page showing the
@@ -644,5 +686,7 @@ Tasks 1,2,3,4,5,6,7,9,12,13,14 shipped in PR #25 (2026-09-02, 'the school's peop
 
 The --tasks=complete pass above swept every task, including these four, which PR #25 explicitly did NOT ship. Correcting them back to blocked: Task 8 (Groups) deferred as a scheduling call recorded in the PR #25 commit message (now also in the task body) — the groups route renders NotBuiltYetPageComponent. Tasks 10-11 (Schedule) blocked on the sneat-go calendarius pin (v0.6.5 deployed vs v0.6.14/v0.6.15 needed), same blocker sneat-apps PR #3503 is independently waiting on. Task 15 (authenticated e2e harness) was never attempted and is transitively blocked on Tasks 8 and 11, which it depends on -- leaving it complete would be a new overclaim of exactly the kind this reconciliation exists to remove.
 
-Evidence: PR #25, PR #24, PR #23
+**Reconciled Blocked → Complete, Task 8 only (phase B).** The `sneat-core-modules` role-write policy this task's design was queued behind landed at v0.68.1; schoolus's own pin was bumped to it. A Groups list, create flow (name + at least one existing member), Group detail/roster and add-existing-member pages shipped, all writing the `group:<id>` / paired `group-name:<id>:<name>` tags through a real, server-enforced contactus write — see Task 8's own body above for the client-contract gap this hit and how it was worked around (`GroupMembershipService` calling `contactus/update_contact` directly, not through the incomplete `CONTACT_SERVICE.updateContact()` wrapper). Verified: `ext-schoolus-ui`/`schoolus-app` lint, test and build all green; `prod-smoke.spec.ts`'s route walk extended with the three new routes and run locally against the production bundle (24/24 passing). Task 15 remains blocked — it also depends on Task 11 (Schedule), still gated on the `sneat-go` calendarius pin — so this reconciliation touches only Task 8's own status line, not Task 15's.
+
+Evidence: PR #25, PR #24, PR #23, this change (Groups phase B, wb worktree `groups-phase-b`)
 *This document follows the https://specscore.md/plan-specification*

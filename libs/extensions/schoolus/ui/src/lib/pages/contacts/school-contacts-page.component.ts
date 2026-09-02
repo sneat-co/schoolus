@@ -40,7 +40,7 @@ import { SpaceServiceModule } from '@sneat/space-services';
 import { ClassName } from '@sneat/ui';
 import { combineLatest, of } from 'rxjs';
 import { catchError, distinctUntilChanged, map, switchMap } from 'rxjs/operators';
-import { hasAnyRole, isGroupRole } from '../../school-roles';
+import { hasAnyRole, peopleRolesOf } from '../../school-roles';
 
 // One page, three routes: Teachers, Students and Parents are all the school's
 // contacts filtered differently. The filter comes from route data, so adding a
@@ -162,9 +162,9 @@ export class SchoolContactsPageComponent extends SpaceBaseComponent {
     return !!this.$pageData().inviteRole && isPendingMember(contact);
   }
 
-  // Group membership rides the same `roles` array under a `group:` prefix, and
-  // must never be rendered as a role badge.
+  // Group membership rides the same `roles` array under reserved prefixes
+  // (school-roles.ts), and must never be rendered as a role badge.
   protected visibleRoles(contact: IIdAndBrief<IContactBrief>): readonly string[] {
-    return (contact.brief.roles || []).filter((r) => !isGroupRole(r));
+    return peopleRolesOf(contact.brief.roles);
   }
 }

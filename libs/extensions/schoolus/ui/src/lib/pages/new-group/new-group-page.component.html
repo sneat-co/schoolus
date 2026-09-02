@@ -1,0 +1,55 @@
+<ion-header>
+  <ion-toolbar color="light">
+    <ion-buttons slot="start">
+      <ion-back-button [text]="null" [defaultHref]="listUrl()" />
+    </ion-buttons>
+    <ion-title
+      >🎼 New Group
+      @if ($space().brief?.title) {
+        &#64; {{ $space().brief?.title }}
+      }
+    </ion-title>
+    <ion-buttons slot="end">
+      <ion-menu-button menu="mainMenu" />
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-card class="last-child-no-border">
+    <ion-item>
+      <ion-input
+        label="Group name"
+        labelPlacement="floating"
+        placeholder="e.g. Wednesday Ensemble"
+        autocomplete="off"
+        [(ngModel)]="name"
+        [disabled]="$creating()"
+      />
+    </ion-item>
+  </ion-card>
+
+  <ion-card class="last-child-no-border">
+    <ion-item lines="none">
+      <ion-label class="ion-text-wrap">
+        <h2>Add at least one member</h2>
+        <p>A Group only exists once it has someone in it.</p>
+      </ion-label>
+    </ion-item>
+    <schoolus-group-member-picker
+      [contacts]="$contacts()"
+      (selectedChange)="onSelectedChange($event)"
+    />
+  </ion-card>
+
+  @if ($error(); as error) {
+    <ion-item lines="none">
+      <ion-text color="danger" role="alert">{{ error }}</ion-text>
+    </ion-item>
+  }
+  <ion-item lines="none">
+    <ion-button (click)="create()" [disabled]="!canCreate()" size="default">
+      {{ $creating() ? 'Creating…' : 'Create Group' }}
+    </ion-button>
+  </ion-item>
+</ion-content>

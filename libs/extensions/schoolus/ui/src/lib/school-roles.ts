@@ -56,10 +56,71 @@ export function isGroupRole(role: string): boolean {
   return role.startsWith(GROUP_ROLE_PREFIX);
 }
 
-// Every people surface filters through here, so a group tag can never make
-// somebody show up under Teachers, Students or Parents.
+// A Group has no document of its own (decision 0002), so its display name
+// has to live somewhere too — school-groups#REQ:group-membership-is-a-tag:
+// "A Group's display name MUST be stored on its members' contacts alongside
+// the id, so the name survives without a group document." That is a SECOND
+// reserved prefix, written onto the same contact at the same time as the
+// `group:<id>` membership tag, never on its own.
+//
+// The name is `encodeURIComponent`-escaped so it can never contain a literal
+// `:` — which keeps parsing a single split on the first remaining colon,
+// regardless of what the school typed as the group's name.
+export const GROUP_NAME_ROLE_PREFIX = 'group-name:';
+
+export function groupNameRole(groupID: string, name: string): string {
+  return `${GROUP_NAME_ROLE_PREFIX}${groupID}:${encodeURIComponent(name)}`;
+}
+
+export function isGroupNameRole(role: string): boolean {
+  return role.startsWith(GROUP_NAME_ROLE_PREFIX);
+}
+
+export interface IParsedGroupNameRole {
+  readonly groupID: string;
+  readonly name: string;
+}
+
+// Returns undefined for anything that is not a well-formed group-name tag,
+// rather than throwing — a malformed or hand-edited role string must never
+// crash a people surface.
+export function parseGroupNameRole(
+  role: string,
+): IParsedGroupNameRole | undefined {
+  if (!isGroupNameRole(role)) {
+    return undefined;
+  }
+  const rest = role.slice(GROUP_NAME_ROLE_PREFIX.length);
+  const separatorIndex = rest.indexOf(':');
+  if (separatorIndex < 0) {
+    return undefined;
+  }
+  const groupID = rest.slice(0, separatorIndex);
+  const encodedName = rest.slice(separatorIndex + 1);
+  if (!groupID || !encodedName) {
+    return undefined;
+  }
+  try {
+    return { groupID, name: decodeURIComponent(encodedName) };
+  } catch {
+    // A hand-edited or corrupted tag: still must not crash a page render.
+    return undefined;
+  }
+}
+
+// Both group tags — the membership id and its paired display name — are
+// reserved the same way: school-groups#REQ:reserved-group-prefix says no
+// role-filtered people surface may match them, and no surface that renders
+// role badges may render either raw string.
+export function isGroupTagRole(role: string): boolean {
+  return isGroupRole(role) || isGroupNameRole(role);
+}
+
+// Every people surface filters through here, so a group tag — membership or
+// name — can never make somebody show up under Teachers, Students or
+// Parents, or render as a raw role badge.
 export function peopleRolesOf(roles?: readonly string[]): readonly string[] {
-  return (roles || []).filter((role) => !isGroupRole(role));
+  return (roles || []).filter((role) => !isGroupTagRole(role));
 }
 
 export function hasAnyRole(
