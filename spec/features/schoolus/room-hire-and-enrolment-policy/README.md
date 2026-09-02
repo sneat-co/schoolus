@@ -97,9 +97,12 @@ attempts to enrol. Where a named student fails a limit, the response MUST name
 the **limit** ("this course is for ages 10 and over") and MUST NOT disclose the
 student's date of birth, gender or age. Where the school does not hold the data
 a limit needs — no date of birth recorded, or a gender recorded as `unknown` —
-the enrolment MUST be refused **and** the response MUST say what is missing and
-who can supply it, rather than presenting as a bare ineligibility. Enrolment
-MUST be refused, never admitted, when the data is missing.
+the enrolment MUST NOT be refused and MUST NOT be admitted. It MUST **escalate to
+staff approval**, even on a class marked immediately bookable, and the response
+MUST name exactly what is missing and who can supply it (platform FD1). Where no
+approval path exists, it MUST be refused rather than admitted. A staff member MAY
+also override a **determined** failure case by case, recording who, when, why and
+which limit, on the enrolment record so it is auditable (platform FD3).
 
 ### Letting a room is not a different product
 
@@ -141,12 +144,19 @@ member of the school Space.
 **When** an enrolment is attempted
 **Then** it is refused, the response names the age limit, and it does not state the student's age or date of birth.
 
-### AC: missing-date-of-birth-fails-closed-and-says-so (verifies REQ:eligibility-is-honest)
+### AC: missing-date-of-birth-escalates-and-says-so (verifies REQ:eligibility-is-honest)
 
 **Scenario:** the school never recorded a birthday
-**Given** a course limited to ages 10 and over and a student whose date of birth is not recorded
+**Given** a course limited to ages 10 and over, marked immediately bookable, and a student whose date of birth is not recorded
 **When** an enrolment is attempted
-**Then** it is refused, and the response says the date of birth is needed and who can add it — not that the student is too young.
+**Then** it is not confirmed and not refused — it goes to staff for approval, and the response says the date of birth is needed and who can add it, never that the student is too young.
+
+### AC: head-of-department-can-admit-a-younger-child (verifies REQ:eligibility-is-honest)
+
+**Scenario:** a deliberate, recorded exception
+**Given** a course limited to ages 10 and over and a nine-year-old whose date of birth IS recorded
+**When** the enrolment is attempted and a staff member then overrides the limit with a reason
+**Then** the automatic attempt was refused, the enrolment exists only because of the override, and the enrolment record carries who overrode it, when, why, and which limit.
 
 ### AC: enrolment-is-refused-server-side (verifies REQ:eligibility-is-honest)
 
@@ -232,8 +242,17 @@ member of the school Space.
   decline — and every unanswered request — into a mandatory refund. The open
   question is whether the school surface offers the choice at all, or quietly
   keeps the default.
-- **How does a single-gender class treat `nonbinary`, `other`, `undisclosed` and
-  `unknown`?** Backstage FD1. A school is the consumer most likely to be asked
+- **Which staff may override a failed limit?** Backstage FD3 ratifies *that*
+  an override exists and what it must record; *who* may perform it is still open,
+  and for a school it is a safeguarding question rather than a permissions one —
+  admitting an underage child to a class is not the same kind of act as
+  approving a room booking.
+- **How much approval load will a freshly imported roll create?** Under FD1 an
+  age or gender limit escalates every enrolment whose subject data is missing,
+  and a school roll imported without dates of birth makes that the majority case
+  (platform §4.3). Backfilling `DoB` before launch is the difference between
+  instant enrolment and a queue; this should be a migration task, not a
+  discovery. A school is the consumer most likely to be asked
   this question by a family, and least able to answer it from engineering.
 - **May a head of department override a failed age limit?** Admitting a
   nine-year-old to a 10+ class is a normal school act. Backstage FD3 decides
