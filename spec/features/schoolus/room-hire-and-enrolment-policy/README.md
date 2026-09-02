@@ -258,7 +258,11 @@ member of the school Space.
   guardian to enrol their own child.
 - **Taking money for a room hire.** A deposit is modelled as a *condition* on
   confirmation, satisfiable by an administrator marking it received; charging
-  runs over the shared payment rail later.
+  runs over the shared payment rail later. Note what is **not** deferred with it:
+  under backstage **FD8** the administrator's act is itself a money fact and is
+  recorded as an append-only entry on the reservation — no payrail reference, the
+  named staff member as actor — so the pre-rail path is auditable from the first
+  booking rather than retrofitted when charging arrives.
 - **Waiting lists** for a full class. A real school need, and a fourth
   reservation state the platform has not specified.
 - **A lettings marketplace of our own.** FD6 settles that reach beyond the
