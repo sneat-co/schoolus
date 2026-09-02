@@ -9,7 +9,7 @@ status: Draft
 **Status:** Draft
 **Date:** 2026-09-02
 **Owner:** alex
-**Source Ideas:** —
+**Source Ideas:** [school-portal](https://github.com/sneat-co/backstage/blob/main/spec/ideas/school-portal.md)
 **Supersedes:** —
 
 ## Summary
@@ -41,6 +41,9 @@ A second, narrower problem: what to call the roles. `schoolus`' own published co
 declares `SchoolRole` with `'teacher' | 'student' | 'parent'`, while contactus'
 `MemberRoleEducation` says `'administrator' | 'principal' | 'pupil' | 'teacher'` —
 "pupil", and no parent at all. The two disagree, and picking wrong means a migration.
+The disagreement is now **settled** below (`REQ:role-strings`): the survey found that
+`student` and `guardian` appear nowhere in contactus at all, in Go or TypeScript,
+while `pupil` is real but confined to a published union nothing checks against.
 
 ## Behavior
 
@@ -69,11 +72,24 @@ about a person MUST reference the contact by id.
 
 #### REQ: role-strings
 
-The role strings MUST be `teacher`, `student` and `parent`, matching the published
-`SchoolRole` contract and the platform's `school-portal/roles-permissions` catalogue.
-The Teachers surface MUST additionally match the administrative roles that a small
-academy's staff hold — `owner`, `administrator`, `principal` — so the school's
-founder appears in their own staff list.
+School Portal MUST **write** exactly three people roles: `teacher`, `student` and
+`parent`, matching the published `SchoolRole` contract and the platform's
+`school-portal/roles-permissions` catalogue. The Teachers surface MUST additionally
+match the administrative roles that a small academy's staff hold — `owner`,
+`administrator`, `principal` — so the school's founder appears in their own staff list.
+
+The Students surface MUST additionally **accept `pupil` as a read-time synonym** for
+`student`, and MUST NEVER write it. `MemberRoleEducation` in the published contactus
+contract is `'administrator' | 'principal' | 'pupil' | 'teacher'`, so another product
+writing that vocabulary into a shared Space would otherwise leave its learners
+invisible to a `student`-only filter. schoolus has no existing data either way, so this
+is a one-line filter plus a test and carries no migration risk.
+
+`guardian` MUST NOT be used. It appears nowhere in contactus — zero occurrences in
+either the Go backend or the TypeScript contract — despite `school-people` and
+`backstage/school-portal/roles-permissions` both speaking of "parent/guardian". The
+role is `parent`; the *kind* of relationship a person has to a student is carried by
+contactus' own `FamilyMemberRelation`, not by inventing a second role string.
 
 This requires **no upstream change**: `IContactBrief.roles` is typed
 `readonly string[]`, and `sneat-club` already ships its own vocabulary
@@ -82,6 +98,34 @@ On the backend, `const4contactus.SpaceMemberRole` is a `string` type alias whose
 "well-known" list is advisory, so arbitrary role strings persist correctly. The
 `ContactRole` union in the TypeScript contract is **not** the type these strings are
 checked against, so its lack of `student`/`parent` does not bind.
+
+#### REQ: group-tags-are-not-people-roles
+
+Role matching MUST ignore any role beginning with the reserved `group:` prefix, which
+[school-groups](../school-groups/README.md) uses to carry group membership on the same
+`roles` array. A person's group tags MUST NOT make them appear on Teachers, Students or
+Parents, and MUST NOT be rendered as a role badge on their details page.
+
+### Adding a person is a first-class action
+
+#### REQ: create-person
+
+Each of the Teachers, Students and Parents surfaces MUST offer an action that adds a
+person, reachable both from the surface's header and from its empty state, and the
+person's details page MUST be where that action lands on success (per the repo's
+screen-flow rule).
+
+Creating a **student or a parent** MUST call `POST /v0/contactus/create_contact` with
+the role in its `roles` field, and MUST NOT call `contactus/create_member`. This is the
+boundary, not a preference: `create_member` force-appends the platform `member` role,
+which puts the person on the path whose invite claim writes their uid into
+`space.userIDs` and grants whole-subtree read. Creating a **teacher** goes through
+[staff-invites](../staff-invites/README.md), which is the one path that intends
+membership.
+
+`sneat-club` supplies no blueprint here — it has no create-contact page at all, and
+creates every person through the invite flow. This surface is therefore new code
+against a live endpoint rather than a port.
 
 ### Students and parents are records, not logins
 
@@ -102,6 +146,25 @@ student has, using contactus' existing relationship mechanism rather than a scho
 field. Where the relationship data is not yet captured for a person, the surface MUST
 show that plainly rather than implying the person has no family.
 
+**The mechanism exists and is named**, so this is assembly rather than invention:
+`facade4contactus/get_related_contacts.go:15-16` defines `RelatedAsParent` /
+`RelatedAsChild`; `ContactDbo` carries `WithRelatedAndIDs`
+(`dbo4contactus/contact_dbo.go:24`); `briefs4contactus/with_contacts.go:120-128`
+exposes `ParentContactBrief()`; `update_parent_contact.go:26` already sets
+`contactBrief.RelatedAs = RelatedAsChild`; the published contract carries a real
+`FamilyMemberRelation` enum (`member-types.ts:19-29` — child, cousin, grandparent,
+grandparentInLaw, parent, parentInLaw, partner, sibling, spouse); and contactus ships a
+**working relationship form** at
+`contactus/frontend/.../relationship-form/contact-relationship-form.component.ts:140-154`.
+
+Two caveats must be carried rather than discovered later. `GetRelatedContacts` is
+**single-space** (`get_related_contacts.go:21,38`): a relation does not traverse Spaces,
+which is precisely what the family window will have to change. And `RelatedAs` is a
+free-form string whose validation checks only for leading and trailing whitespace
+(`sneat-go-core/models/dbmodels/with_related_as.go:14-15,28-35`) — the vocabulary is a
+convention, not an enforced enum, so schoolus MUST write the `FamilyMemberRelation`
+values and not variants of its own.
+
 ## Acceptance Criteria
 
 ### AC: three-routes-one-component (verifies REQ:one-filtered-contacts-component)
@@ -117,6 +180,27 @@ show that plainly rather than implying the person has no family.
 **Given** a school Space whose contacts include a `teacher`, a `student`, a `parent` and the `owner`
 **When** the Teachers surface is opened
 **Then** the teacher and the owner are listed and the student and parent are not; and opening Students lists only the student.
+
+### AC: pupil-is-read-only-synonym (verifies REQ:role-strings)
+
+**Scenario:** a learner written by another product's vocabulary is still visible
+**Given** a school Space containing one contact whose only role is `pupil` and one whose only role is `student`
+**When** the Students surface is opened, and when School Portal itself creates a learner
+**Then** both contacts are listed, and every role String School Portal writes is `student` — `pupil` is never written, and `guardian` appears nowhere in the app at all.
+
+### AC: group-tags-excluded-from-people-surfaces (verifies REQ:group-tags-are-not-people-roles)
+
+**Scenario:** a group tag is not a people role
+**Given** a contact whose roles are `student` and `group:g-123`
+**When** the Teachers, Students and Parents surfaces render and the contact's details page shows its role badges
+**Then** the contact appears only under Students, no surface matches on the `group:` entry, and no badge renders the literal `group:g-123`.
+
+### AC: creating-a-learner-uses-create-contact (verifies REQ:create-person)
+
+**Scenario:** adding a student does not make them a member
+**Given** the Students surface, empty
+**When** an administrator uses its add action to create a student and the create succeeds
+**Then** the request went to `contactus/create_contact` carrying the `student` role, no call to `contactus/create_member` was made, no invite was minted, and the app navigated to that new person's details page using the returned contact id.
 
 ### AC: no-person-data-in-schoolus (verifies REQ:contacts-via-contactus)
 
@@ -159,10 +243,15 @@ show that plainly rather than implying the person has no family.
   same line `sneat-club` runs (`0.14.2`).
 - **Creating people** — `POST /v0/contactus/create_contact` for students and parents;
   `POST /v0/contactus/create_member` only on the Teachers path (see
-  [staff-invites](../staff-invites/README.md)). Both confirmed registered.
-- **DI regression guard** — mirror `sneat-club`'s `space-route-di.spec.ts`: the
-  missing-provider failure this catches surfaces only when a real space route
-  activates with both the menu and primary outlets rendering.
+  [staff-invites](../staff-invites/README.md)). Both confirmed registered. Note there
+  is **no blueprint to port**: `sneat-club` contains no create-contact page and creates
+  every person through `MemberInvitesService.invitePersonToSpace()`, which posts to
+  `create_member` — the exact call the learner path must not make.
+- **DI regression guard** — `apps/schoolus-app/src/app/space-route-di.spec.ts`
+  **already exists** in this repo, mirroring `sneat-club`'s: the missing-provider
+  failure it catches surfaces only when a real space route activates with both the menu
+  and primary outlets rendering. What remains is to make it construct under the same
+  providers production bootstraps with, once `provideContactus()` is added.
 
 ## Not Doing
 
@@ -178,16 +267,20 @@ show that plainly rather than implying the person has no family.
 
 ## Open Questions
 
-- **Does a parent↔student link exist as a first-class contactus relationship today,
-  or only as a contact group?** `REQ:parent-child-link` is written against
-  "contactus' existing relationship mechanism" because the platform Features describe
-  typed parent/guardian↔student relationships, but the exact contract call has not
-  been confirmed in this survey. If it turns out to need an upstream addition, the
-  link is deferred and the two lists still ship independently.
-- **Should `pupil` be accepted as a synonym on read?** If any existing data anywhere
-  used contactus' `MemberRoleEducation` vocabulary, those contacts would be invisible
-  to a `student`-only filter. Cheap to tolerate both on read while writing only
-  `student`; worth a one-line check before deciding.
+- **Should the parent↔child link be *editable* from School Portal in v1, or only
+  displayed?** The mechanism is confirmed and the form exists upstream (see
+  `REQ:parent-child-link`), so displaying it is cheap. Writing it means deciding which
+  `FamilyMemberRelation` values a school may set and who may set them — a smaller
+  question than it looks, but not one this Feature answers.
+- **Does the single-space limit on `GetRelatedContacts` need closing before, or with,
+  the family window?** A relation that does not traverse Spaces is fine while
+  everything lives in the school Space and fatal the moment a family Space exists. It
+  belongs to the access-model design, and is recorded here so the constraint is not
+  rediscovered from a bug.
+
+*Closed by this revision:* whether a typed parent↔student relationship exists (it does
+— see `REQ:parent-child-link`), and whether `pupil` should be tolerated on read (it is,
+on read only — see `REQ:role-strings`).
 
 ---
 *This document follows the https://specscore.md/feature-specification*

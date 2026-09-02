@@ -9,7 +9,7 @@ status: Draft
 **Status:** Draft
 **Date:** 2026-09-02
 **Owner:** alex
-**Source Ideas:** —
+**Source Ideas:** [school-portal](https://github.com/sneat-co/backstage/blob/main/spec/ideas/school-portal.md)
 **Supersedes:** —
 
 ## Summary
@@ -94,7 +94,54 @@ and a lesson with **no price**, which shows no price rather than a zero. Where a
 lesson cannot be linked to a Group (see Open Questions) the surface MUST NOT imply
 such a link exists.
 
+### Committed later: who may enrol, and whether it needs approval
+
+#### REQ: enrolment-policy
+
+**Not in v1.** Recorded here as a founder direction so it is designed once, in the
+right place, rather than discovered as a schoolus special case.
+
+A school administrator MUST eventually be able to mark a happening as **immediately
+bookable** or as **needing confirmation**, and to constrain **who is eligible** to
+enrol on it — a minimum age ("over ten"), a single-gender class, and constraints not
+yet enumerated.
+
+The shape this MUST take is a **product-neutral happening-enrolment-policy primitive**,
+not a schoolus field:
+
+- a `confirmationMode` of `instant` or `approval`;
+- an **extensible list of eligibility constraints** rather than a fixed pair of
+  age/gender fields, since the segment will produce more of them (a prerequisite level,
+  a required instrument) and a closed enum would have to be reopened each time;
+- **enforced server-side at enrolment**, never only in the UI — the same principle as
+  Decision 0001: a screen that hides an option is not a rule;
+- and **surfaced in the UI before booking**, so an ineligible person is told why rather
+  than being refused after committing.
+
+Two facts should shape it and are recorded so they are not rediscovered. **Bookius
+already models a confirmation mode but does not enforce it** — `models4bookius`
+defines `BookingConfirmationMode` with `automatic`, `manual` and `request`, and its own
+doc comment says the non-automatic modes are "accepted and persisted … for forward
+compatibility with an approval workflow, but CreateBooking treats every mode as
+automatic in this MVP", which `facade4bookius/booking.go` confirms by admitting
+"regardless of the BookingType's ConfirmationMode". So the field exists and the
+behaviour does not: this is a known gap to close, not a new model to invent. And the
+**eligibility inputs come from contactus** — `dob` and `gender` are already fields on a
+contact, so age and gender constraints read the person record rather than duplicating
+it, consistent with `school-people#REQ:contacts-via-contactus`.
+
+This belongs to the queued shared enrolment/booking capability spec, alongside the room
+rental capability the plan's Section B names. schoolus is a consumer of both, not the
+owner of either.
+
 ## Acceptance Criteria
+
+### AC: enrolment-policy-is-enforced-server-side (verifies REQ:enrolment-policy)
+
+**Scenario:** an ineligible person cannot enrol, whatever the UI shows
+**Given** a happening marked as needing confirmation and carrying a minimum-age constraint, and a person below that age
+**When** an enrolment is attempted directly against the API, bypassing the interface
+**Then** the server refuses it on the eligibility constraint, and an enrolment on an approval-mode happening is recorded as pending rather than confirmed; and in the interface the constraint is stated before the booking action, not after it.
 
 ### AC: weekly-lessons-render (verifies REQ:lesson-is-happening)
 
@@ -151,14 +198,24 @@ such a link exists.
   `CalendariusSpaceService extends SpaceModuleService<ICalendariusSpaceDbo>` and
   `HappeningService` over `ModuleSpaceItemService<IHappeningBrief, IHappeningDbo>`
   (`'calendarius', 'happenings'`). Same pattern, same path.
-- **Possible component reuse** — calendarius ships `CalendarComponent` /
-  `CalendarWeekComponent` and a routed `CalendarPageComponent`. They are largely
-  space-type-agnostic but inject `CONTACTUS_SPACE_SERVICE` (which School Portal will
-  have anyway) and special-case `spaceType === 'family'` for labels — a `company`
-  Space falls back to a generic label, which is acceptable. Reuse requires adding
-  `@sneat/extension-calendarius-ui` / `-runtime` as dependencies; **only the
-  `-contract` package is currently declared**, so this is a real dependency decision
-  rather than a free win.
+- **Grid component — settled: build a small read-only grid.** Calendarius ships
+  `CalendarComponent` / `CalendarWeekComponent` and a routed `CalendarPageComponent`,
+  and reusing them looked like the cheaper path. It is not, and the reason is version
+  arithmetic rather than taste. `@sneat/extension-calendarius-runtime` **does not
+  exist** — it is a 404 on npm, and the earlier draft of this Feature named it anyway.
+  `@sneat/extension-calendarius-ui` does exist, but its latest published version is
+  **0.24.2**, against a contract line this repo pins at `^0.27.1` (`package.json:41`),
+  a host pinned at 0.27.3 (`sneat-go/go.mod:104`), and live siblings `-internal` /
+  `-shared` at 0.27.2. Introducing a 0.24.x UI package into a 0.27.x bundle that
+  already has a **documented NG0201 duplicate-instance history** (PR #16) trades a
+  read-only weekly grid — a few dozen lines over data the surface already holds — for
+  the exact failure mode this app's prod-smoke gate exists to catch. A small grid it
+  is; the decision is recorded here so it is not relitigated inside the task.
+- **Read services to reuse the shape of** — calendarius' own
+  `CalendariusSpaceService` (`calendarius-space.service.ts`) already reads the module
+  document and carries `recurringHappenings` with prices and participants; it is the
+  pattern to mirror, and it is also the symbol the budget consumer uses. Reading it
+  does not require the UI package.
 
 ## Not Doing
 
@@ -174,20 +231,37 @@ such a link exists.
 - **Per-participant pricing** — the backend has slot-level `perPerson`/`perAsset`
   terms, but they are **not exposed in the published TypeScript contract at all**, so
   consuming them would mean reading untyped raw fields. Out of scope.
-- **Budget or revenue projection from lesson prices** — no such consumer exists
-  anywhere in the fleet; `budgetus` is an empty skeleton and the
-  `RecurringHappeningsFacade` contract deliberately carries neither prices nor
-  participants. Building one is new work, not reuse.
+- **Budget or revenue projection from lesson prices** — out of scope for v1 because it
+  is a `sneat-apps` surface rather than a School Portal one, **not** because the
+  mechanism is missing. An earlier draft of this Feature justified the deferral by
+  claiming that "the `RecurringHappeningsFacade` contract deliberately carries neither
+  prices nor participants" and that "`budgetus` is an empty skeleton". Both are false
+  and the correction matters, because the founder has named a family budget showing a
+  child's priced lessons as a wanted outcome. `RecurringHappeningsFacade` **does not
+  exist as a symbol anywhere** — zero occurrences across `sneat-apps` and the
+  calendarius frontend. The real symbol is `CalendariusSpaceService`
+  (`calendarius/frontend/.../services/calendarius-space.service.ts`), and it **does**
+  carry prices and participants, through exactly the `recurringHappenings` brief map
+  this Feature reads. `budgetus` is wired on `sneat-apps` `main` already
+  (`sneat-app-space.routes.ts` imports `provideBudgetus`; `space-routing.module.ts`
+  mounts `budgetusRoutes`, pinned `@0.2.0`) — bound to a **demo** data source, which is
+  a much weaker claim than "empty skeleton". And the consumer exists: **`sneat-apps`
+  PR #3503**, "real Budget from priced happenings + asset renewals", open and not a
+  draft, adds a data source that reads `recurringHappenings`, filters to priced items
+  and resolves participants. When the family budget is built, that PR is the reuse
+  path.
 
 ## Open Questions
 
 - **How does a lesson relate to a Group?** This is the sharpest unknown in the plan.
-  A Calendarius happening has generic participants; a Group is a child Space. Options:
-  put the Group's students on the happening as participants (duplicating the roster,
-  and drifting when it changes); create the happening **in the Group's own Space** so
-  the group is implied by location (clean, but scatters the school's lessons across
-  child Spaces and complicates a school-wide week view); or add a schoolus-side link
-  record (a backend change). Until this is settled, the Schedule surface shows
+  A Calendarius happening has generic participants; a Group is a set of contacts
+  carrying a shared tag. Since [Decision 0002](../../../decisions/0002-groups-are-school-level-groupings.md)
+  was reworked the two objects finally share a key — both are keyed by contact id — so
+  the remaining options are narrower: put the Group's members on the happening as
+  participants (still duplicates the roster and still drifts when it changes), or add a
+  schoolus-side link record naming the Group's id on the lesson (a backend change). The
+  third option the first draft listed — the happening living in the Group's own Space —
+  is gone with the child Space. Until this is settled, the Schedule surface shows
   lessons and their participants without claiming any group relationship. **This
   blocks the group-aware part of the schedule, not the schedule itself.**
 - **Is the deployed calendarius new enough?** `sneat-go` pins
@@ -195,6 +269,25 @@ such a link exists.
   `v0.6.15`. Building against priced happenings with multiple participants before that
   pin moves means shipping onto two known live bugs. Moving the pin is a `sneat-go`
   PR — out of scope for this stream and therefore a **cross-repo coordination item**.
+  It is also a **shared** blocker rather than this stream's externality: `sneat-apps`
+  PR #3503 carries its own note that the brief-rewrite fix "must be DEPLOYED before
+  prices are set again", so two independent streams are waiting on the same one-line
+  change to `sneat-go/go.mod:77`. Worth escalating as a shared unblock rather than
+  filing as a schoolus footnote.
+- **What repairs the briefs that are already wrong?** This is the question the pin
+  gate does not answer, and it is sharper than "do not declare the task done yet".
+  Both bugs are present **at the pinned tag**, so they are not merely a risk to future
+  writes: at `backend/v0.6.5`, `dal4calendarius/worker.go:83-90` writes only
+  `HappeningBase` into `recurringHappenings.{id}`, silently dropping the brief's
+  `related` map **every time prices are set**; and `happening_contact_add.go` reassigns
+  rather than appends its `updates` slice, so a multi-participant call links only the
+  last one. Any recurring happening whose price was set through the deployed backend
+  therefore **already has a brief missing its participants**, and moving the pin fixes
+  new writes without repairing old data. The surface must decide between a fallback
+  read of the full happening document when a brief looks stripped — which is what
+  `sneat-apps` PR #3503 does, documenting the identical bug in its own code comment —
+  and a one-off backfill. Neither is chosen here; the question is recorded so the
+  schedule is not built on the assumption that the read path is clean.
 - **Does the schedule create lessons, or only read them?** Reading alone leaves the
   surface permanently empty, because nothing else in School Portal creates a
   happening — which would be honest but useless. Creating means adding calendarius

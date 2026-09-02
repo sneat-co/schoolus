@@ -107,10 +107,19 @@ students or parents, where it would imply a join that is never coming.
 ### Build the parent portal on server-side scoped read endpoints
 
 The correct long-term answer, and the one `school-portal/school-portal-mvp` Open
-Question 1 recommends. It lost *for now*, not on merit: it needs an authorization port
-supplying the caller's contact id, parent↔child edges and teacher assignments — none
-of which exists — plus new endpoints, which this stream is explicitly not adding. It
-is founder-gated, not rejected.
+Question 1 recommends. It lost *for now*, and only for now: it needs an authorization
+port supplying the caller's contact id, parent↔child edges and teacher assignments,
+plus new endpoints, which this stream is explicitly not adding. **This is committed and
+gated on the access-model design, not deferred indefinitely** — v1's staff-only scope
+is a sequencing decision about which piece lands first, not a decision that the family
+window is optional.
+
+Two of the pieces exist already, which makes the gate smaller than this decision's
+first draft assumed. `GetContactBriefByUserID` resolves a signed-in user to their
+contact, and `RelatedAsParent` / `RelatedAsChild` already model the parent↔child edge —
+so the authorization port is assembly rather than invention. What genuinely does not
+exist is the scoped read endpoint itself and a decision about its shape (scoped
+snapshots, a live stream, or both, and what a denial looks like).
 
 ### Tighten the Firestore rules to be role-aware
 
@@ -122,10 +131,43 @@ rather than to this repo.
 
 ### Give each family its own child Space and share the child's records into it
 
-Child Spaces are already spoken for as Groups
-([Decision 0002](0002-groups-are-child-spaces.md)), depth is capped at one, and
-cross-space sharing of a record is not a mechanism the platform has. It would invent a
-data model to dodge a rules problem.
+Rejected for v1, but on narrower grounds than this decision first claimed, and the
+correction matters because a family Space is now a live option rather than a hypothetical.
+
+The original reasoning said "cross-space sharing of a record is not a mechanism the
+platform has". That is **overstated**. `ContactDbo` embeds `WithMultiSpaceContacts`,
+which keys references by a space-qualified `SpaceItemID` of the form
+`spaceID:contactID`, and `update_parent_contact.go` already calls the multi-space
+`SetContactBrief(spaceID, …)`. The *model* supports a cross-space reference. What is
+genuinely unproven is an **endpoint** that creates one across two Spaces, and
+`GetRelatedContacts` does not traverse Spaces, so a parent in a family Space cannot
+today reach their child's record in a school Space.
+
+Note also that child Spaces are no longer spoken for as Groups —
+[Decision 0002](0002-groups-are-school-level-groupings.md) was reworked and Groups do
+not use them — so the "already taken" half of the original objection no longer applies
+either. What remains is real and sufficient for v1: the linking endpoint does not
+exist, the traversal does not exist, and inventing both to dodge a rules problem is
+still the wrong order. It belongs in the access-model design, where "what crosses — a
+brief or the full record — and who may link" can be answered deliberately.
+
+### Invite the family with `MemberRole: "customer"` rather than as members
+
+Not considered when this decision was first written, and it deserves to be, because it
+is the smallest change with the largest effect. A founder ruling of **2026-08-19**
+already added `InviteDbo.MemberRole` precisely so that "the invitee is added as a
+customer, **never a member**", and `create_personal_invite.go` threads it through. The
+claim path does not honour it for membership: `claim_personal_invite.go` passes the
+granted role into the contactus record but then calls `AddUserID(uid)` **unconditionally**,
+so a "customer" claim still lands the uid in `space.userIDs` and still gets
+whole-subtree read.
+
+So this decision's factual spine holds — today's invite path is unsafe for a family —
+but its implied claim that *no* mechanism exists is wrong. One was designed weeks ago
+and is most of the way built; the gap is a conditional around a single line. Two
+consequences follow: any product already using customer invites has this leak today,
+and the access-model work should start here rather than from scratch. It is a
+`sneat-core-modules` change, not a schoolus one, which is why it is not v1.
 
 ### Ship the parent portal and rely on the UI not to show other children
 
@@ -141,21 +183,36 @@ surface it does ship has the clearest buyer in the segment.
 
 **Expected costs.** The product is materially smaller than the landing page currently
 promises, and the correction is visible: "parent portal, student portal and teacher
-portal" is one of three headline sections on both segment pages, so
+portal" is one of three headline sections on all four landing pages, so
 [school-landing](../features/schoolus/school-landing/README.md) has to remove it. A
 music school comparing School Portal against a competitor with a parent app will see
-the gap.
+the gap. With the family window committed, this is a **sequencing cost rather than a
+strategic concession** — the landing may say the portals are coming, because they are;
+what it may not say is that they are here.
 
 **A door deliberately left shut.** When portals are built, promoting a student contact
 to a Space member must *not* reuse the existing claim path, because that path is the
 one that grants whole-space read. The read authority has to land first.
 
-**One asymmetry to watch.** A teacher, once a member, can read the whole school
-including other teachers' classes and every grade. For a six-teacher music school that
-is acceptable and matches how such a school actually operates. It would not be
-acceptable at K-12 scale, and `school-portal/roles-permissions` already requires
-teacher scoping (`REQ:teacher-scope`). v1 is honest about being small; this is a place
-where "small" is load-bearing rather than incidental.
+**One asymmetry to watch — and it is a waived platform MUST, not a footnote.** A
+teacher, once a member, can read the whole school including other teachers' classes and
+every grade. For a six-teacher music school that is acceptable and matches how such a
+school actually operates. It would not be acceptable at K-12 scale.
+
+Stated plainly, because the first draft of this decision left it implicit: **this
+decision knowingly ships against `school-portal/roles-permissions#REQ:teacher-scope`**,
+a requirement in the platform's own Feature tree in `backstage`. A repo-local Draft
+decision cannot waive a platform MUST — it can only record that it is being waived,
+name the scope over which the waiver holds (a single-site academy with fewer than
+roughly ten staff, where every member of staff is entitled to see the school anyway),
+and say what discharges it. What discharges it is the same authorization port the
+family window needs: once the caller's contact id, the parent↔child edges and the
+teacher assignments are available server-side, teacher scoping is the same mechanism
+pointed at a different question. **`backstage` must be amended to record this waiver**,
+or the two trees quietly disagree and nobody upstream knows.
+
+v1 is honest about being small; this is a place where "small" is load-bearing rather
+than incidental.
 
 ## Observed Consequences
 
