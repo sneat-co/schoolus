@@ -1,0 +1,71 @@
+<ion-header>
+  <ion-toolbar color="light">
+    <ion-buttons slot="start">
+      <ion-back-button [text]="null" [defaultHref]="listUrl()" />
+    </ion-buttons>
+    <ion-title
+      >🎼 {{ $title() }}
+      @if ($space().brief?.title) {
+        &#64; {{ $space().brief?.title }}
+      }
+    </ion-title>
+    <ion-buttons slot="end">
+      <ion-button [routerLink]="addMemberUrl()" routerDirection="forward">
+        Add member
+      </ion-button>
+      <ion-menu-button menu="mainMenu" />
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-card class="last-child-no-border">
+    <!-- The link back up to the school's Groups — school-groups#REQ:group-roster. -->
+    <ion-item [routerLink]="listUrl()" routerDirection="back" detail="false" tappable>
+      <ion-icon name="arrow-up-outline" slot="start" />
+      <ion-label>All Groups</ion-label>
+    </ion-item>
+
+    @if ($error(); as error) {
+      <ion-item lines="none">
+        <ion-text color="danger" role="alert">{{ error }}</ion-text>
+      </ion-item>
+    } @else if ($allContacts(); as contacts) {
+      @for (member of $members(); track member.id) {
+        <ion-item
+          tappable
+          [routerLink]="personUrl(member.id)"
+          routerDirection="forward"
+          detail="true"
+        >
+          <ion-label>
+            <h2>{{ contactTitle(member) }}</h2>
+          </ion-label>
+        </ion-item>
+      } @empty {
+        <!-- school-groups#ac:group-page-shows-roster: "a Group whose last
+             member was removed says nobody has been added to this group yet
+             and offers the add action." -->
+        <ion-item lines="none">
+          <ion-label class="ion-text-wrap">
+            <h2>Nobody has been added to this group yet</h2>
+          </ion-label>
+        </ion-item>
+        <ion-item lines="none">
+          <ion-button
+            [routerLink]="addMemberUrl()"
+            routerDirection="forward"
+            size="default"
+          >
+            <ion-icon name="person-add-outline" slot="start" />
+            Add a member
+          </ion-button>
+        </ion-item>
+      }
+    } @else {
+      <ion-item lines="none">
+        <ion-skeleton-text [animated]="true" style="width: 60%" />
+      </ion-item>
+    }
+  </ion-card>
+</ion-content>

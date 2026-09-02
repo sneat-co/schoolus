@@ -1,8 +1,13 @@
 import {
+  GROUP_NAME_ROLE_PREFIX,
   GROUP_ROLE_PREFIX,
+  groupNameRole,
   groupRole,
   hasAnyRole,
+  isGroupNameRole,
   isGroupRole,
+  isGroupTagRole,
+  parseGroupNameRole,
   peopleRolesOf,
   schoolParentRoles,
   schoolStudentRoles,
@@ -70,5 +75,62 @@ describe('group tags on the roles array', () => {
   it('handles a contact with no roles at all', () => {
     expect(peopleRolesOf(undefined)).toEqual([]);
     expect(hasAnyRole(undefined, schoolStudentRoles)).toBe(false);
+  });
+});
+
+describe('the group-name tag paired with a membership tag', () => {
+  it('namespaces a group id and an escaped name', () => {
+    const role = groupNameRole('g-123', 'Wednesday Ensemble');
+    expect(role).toBe(
+      GROUP_NAME_ROLE_PREFIX + 'g-123:' + encodeURIComponent('Wednesday Ensemble'),
+    );
+    expect(isGroupNameRole(role)).toBe(true);
+    expect(isGroupNameRole(groupRole('g-123'))).toBe(false);
+    expect(isGroupNameRole('student')).toBe(false);
+  });
+
+  it('round-trips a name containing reserved characters', () => {
+    // encodeURIComponent escapes ':', so a name typed with a colon (or any
+    // other punctuation) can never be confused with the groupID/name
+    // separator when the tag is parsed back.
+    const role = groupNameRole('g-1', 'B1: Intermediate');
+    expect(parseGroupNameRole(role)).toEqual({
+      groupID: 'g-1',
+      name: 'B1: Intermediate',
+    });
+  });
+
+  it('parses a well-formed tag and rejects everything else', () => {
+    expect(parseGroupNameRole(groupNameRole('g-9', 'Choir'))).toEqual({
+      groupID: 'g-9',
+      name: 'Choir',
+    });
+    // Not a group-name tag at all.
+    expect(parseGroupNameRole('student')).toBeUndefined();
+    expect(parseGroupNameRole(groupRole('g-9'))).toBeUndefined();
+    // Malformed: no separator between the id and the name.
+    expect(parseGroupNameRole(GROUP_NAME_ROLE_PREFIX + 'g-9')).toBeUndefined();
+    // Malformed: empty id or empty name either side of the separator.
+    expect(parseGroupNameRole(GROUP_NAME_ROLE_PREFIX + ':Choir')).toBeUndefined();
+    expect(parseGroupNameRole(GROUP_NAME_ROLE_PREFIX + 'g-9:')).toBeUndefined();
+  });
+
+  it('never crashes on a corrupted percent-encoding', () => {
+    expect(
+      parseGroupNameRole(GROUP_NAME_ROLE_PREFIX + 'g-9:%'),
+    ).toBeUndefined();
+  });
+
+  it('is excluded from people surfaces the same as the membership tag', () => {
+    const roles = [
+      'student',
+      groupRole('g-123'),
+      groupNameRole('g-123', 'Wednesday Ensemble'),
+    ];
+    expect(isGroupTagRole(groupRole('g-123'))).toBe(true);
+    expect(isGroupTagRole(groupNameRole('g-123', 'x'))).toBe(true);
+    expect(isGroupTagRole('student')).toBe(false);
+    expect(peopleRolesOf(roles)).toEqual(['student']);
+    expect(hasAnyRole(roles, schoolStudentRoles)).toBe(true);
   });
 });

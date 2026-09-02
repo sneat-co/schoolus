@@ -127,18 +127,39 @@ export const schoolusRoutes: Route[] = [
       ),
   },
   {
-    // Named by the side menu, and honest about not existing yet rather than
-    // rendering an empty list that reads as "you have no groups".
+    // Groups — school-groups feature, phase B. A Group has no document of
+    // its own (decision 0002): it is derived from the `group:`/`group-name:`
+    // tags on the school's own contacts. See school-groups.ts.
     path: 'groups',
-    data: notBuiltYet({
-      title: 'Groups',
-      emoji: '🎼',
-      summary:
-        'Groups — your ensembles, choirs and language levels — are designed but not built yet.',
-      detail:
-        'When they arrive, a group will be a named set of the school’s own people, so a student in three groups is still one record you edit in one place.',
-    }),
-    loadComponent: notBuiltYetPage,
+    data: { title: 'Groups' },
+    loadComponent: () =>
+      import('./pages/groups/school-groups-page.component').then(
+        (m) => m.SchoolGroupsPageComponent,
+      ),
+  },
+  {
+    path: 'groups/new',
+    data: { title: 'New Group' },
+    loadComponent: () =>
+      import('./pages/new-group/new-group-page.component').then(
+        (m) => m.NewGroupPageComponent,
+      ),
+  },
+  {
+    path: 'groups/:groupID',
+    data: { title: 'Group' },
+    loadComponent: () =>
+      import('./pages/group-detail/school-group-detail-page.component').then(
+        (m) => m.SchoolGroupDetailPageComponent,
+      ),
+  },
+  {
+    path: 'groups/:groupID/add-member',
+    data: { title: 'Add to group' },
+    loadComponent: () =>
+      import('./pages/add-group-member/add-group-member-page.component').then(
+        (m) => m.AddGroupMemberPageComponent,
+      ),
   },
   {
     path: 'schedule',

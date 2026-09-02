@@ -1,0 +1,36 @@
+<ion-header>
+  <ion-toolbar color="light">
+    <ion-buttons slot="start">
+      <ion-back-button [text]="null" [defaultHref]="groupUrl()" />
+    </ion-buttons>
+    <ion-title
+      >🎼 Add to {{ $groupName() || 'group' }}
+      @if ($space().brief?.title) {
+        &#64; {{ $space().brief?.title }}
+      }
+    </ion-title>
+    <ion-buttons slot="end">
+      <ion-menu-button menu="mainMenu" />
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-card class="last-child-no-border">
+    <schoolus-group-member-picker
+      [contacts]="$candidates()"
+      (selectedChange)="onSelectedChange($event)"
+    />
+  </ion-card>
+
+  @if ($error(); as error) {
+    <ion-item lines="none">
+      <ion-text color="danger" role="alert">{{ error }}</ion-text>
+    </ion-item>
+  }
+  <ion-item lines="none">
+    <ion-button (click)="add()" [disabled]="!canAdd()" size="default">
+      {{ $adding() ? 'Adding…' : 'Add to group' }}
+    </ion-button>
+  </ion-item>
+</ion-content>
