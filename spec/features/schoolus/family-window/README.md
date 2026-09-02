@@ -58,12 +58,10 @@ Inviting a parent MUST create a **Window** as specified in
 with the school as host Space, the student as subject, the parent as holder, and
 relation `parent`.
 
-> **This assumes school-grants, which is the platform document's stated position and
-> is BLOCKING on founder ratification** (platform Open Question 6). It decides who
-> owns the Window record, who consents, who revokes and whose obligation erasure is.
-> If the founder rules the other way, this REQ and `REQ:two-distinct-revocations`
-> both change. It is listed in this Feature's Open Questions so the product spec is
-> not silently settling an open platform question.
+> **RATIFIED (founder, 2026-09-02).** School-grants stands: the school owns the
+> Window record, revokes it and is audited for it. What the ratification **adds** is a
+> second way for a Window to *start* — see `REQ:family-initiated-enrollment` — without
+> changing who holds authority.
 
 Claiming that invite MUST NOT append the parent's uid to the
 school Space's `userIDs`, and MUST NOT append the school's `spaceID` to the parent's
@@ -142,6 +140,41 @@ first contact, never lead with the unfamiliar brand) and the platform document's
 which settles the question for all four consuming products. Managing the window
 afterwards happens in sneat.app, which is the second visit rather than the first.
 
+#### REQ: family-initiated-enrollment
+
+A family already on Sneat MUST be able to enrol their child at the school **from their
+own family Space**, choosing an existing family contact or creating one, without the
+school having to invite them first. That family contact MUST be **linked** to the
+school's contact for the same person, and the parent's family contact to the school's
+parent contact. Links are bidirectional and either side may initiate.
+
+School Portal MUST NOT accept a family-asserted link as authority on its own. A link
+proposed from the family side becomes effective only when the school's **enrolment
+policy** confirms it: `approval` holds it pending a human decision, `instant` confirms
+it because the school pre-authorised self-service enrolment. Until it is confirmed,
+nothing projects and no scope is granted.
+
+This is the ratified alternative to an access-code flow — the founder was explicit that
+this path *"should not involve codes"*.
+
+#### REQ: teacher-contact-copied-to-family
+
+On enrolment, the teacher's contact MUST be **copied** into the family Space and
+**linked** to its school-side source, so the family has the teacher in their own
+address book.
+
+The copy MUST carry professional fields only — how the teacher is addressed, their
+teaching role, the classes **this child** attends, and school-provided contact
+channels. It MUST NOT carry the teacher's date of birth, gender, personal address,
+personal contact details, the other classes they teach, or — under any circumstances —
+their `userID` or account identity. It MUST record when it was taken and MUST NOT
+silently change afterwards; while the window is active the family MAY refresh it.
+
+When the teacher stops teaching this child, the link ends and refresh stops; **the copy
+remains**, because it is the family's contact by then. This is the single place School
+Portal copies person data rather than referencing it, and it is deliberate — see the
+platform document §4c.
+
 #### REQ: two-distinct-revocations
 
 Stopping the calendar feed and ending the grant are **different operations** and MUST
@@ -217,6 +250,34 @@ grant is always a host-side operation, whichever surface offers the button.
 **Given** a parent with an active window whose scope includes `attendance`
 **When** they open their child's attendance
 **Then** the data arrived from a server-authorized endpoint and no direct client Firestore read of the school's Space was attempted or succeeded; and when the same endpoint is called with a student id outside the parent's windows, it answers `403` with a response identical to the one for a student id that does not exist.
+
+### AC: family-enrols-from-their-own-space (verifies REQ:family-initiated-enrollment)
+
+**Scenario:** a Sneat family enrols without waiting for an invite
+**Given** a family already on Sneat, and a school whose enrolment policy for the class is `instant`
+**When** a parent enrols their child from their own family Space, choosing an existing family contact for the child
+**Then** the child's family contact is linked to a school student contact and the parent's family contact to a school parent contact, the Window is created with the school as host, the parent's uid is still absent from the school Space's `userIDs`, and no access code was minted at any point.
+
+### AC: family-asserted-link-is-not-authority (verifies REQ:family-initiated-enrollment)
+
+**Scenario:** a family cannot attach itself to someone else's child
+**Given** a class whose enrolment policy is `approval`, and a family that submits an enrolment naming a school contact they have no relationship with
+**When** the school has not approved it
+**Then** no Window is active, no scope is granted, nothing projects, and the school's data for that contact is not readable by the family — and the same holds for a link written directly against the school's Space by a family-side caller.
+
+### AC: teacher-card-copied-without-personal-data (verifies REQ:teacher-contact-copied-to-family)
+
+**Scenario:** the family gets the teacher's card, not the teacher's life
+**Given** a confirmed enrolment in a class taught by a teacher who also teaches two other classes
+**When** the teacher's contact is copied into the family Space
+**Then** the family's copy carries the teacher's name, teaching role, this child's class and the school-provided contact channels; it carries no date of birth, gender, personal address, personal phone, no reference to the other two classes, and no `userID` or account identity; and it records the date it was taken.
+
+### AC: teacher-card-survives-the-window (verifies REQ:teacher-contact-copied-to-family)
+
+**Scenario:** the copy is the family's, the link is the school's
+**Given** a family holding a copied teacher card
+**When** the child stops being taught by that teacher
+**Then** the card remains in the family's contacts, it can no longer be refreshed, and it still shows the date it was taken rather than presenting stale data as current.
 
 ### AC: holder-can-stop-the-projection (verifies REQ:two-distinct-revocations)
 
@@ -310,15 +371,22 @@ grant is always a host-side operation, whichever surface offers the button.
 - **Does a school need to see that two students share a household?** The projection
   index necessarily records a home-Space id inside the school's own Space. It grants
   no access, but it is inferable. Platform Open Question 5.
-- **BLOCKING — who grants the Window, the school or the family?** Platform Open
-  Question 6, and the single most consequential question for this Feature: it decides
-  who owns the record, who consents, who revokes, and whether the erasure obligation
-  is the school's or the family's. `REQ:parent-is-not-a-space-member` and
-  `REQ:two-distinct-revocations` both already encode **school-grants**, which is the
-  platform document's recommendation but is not yet ratified. This Feature must not
-  be planned until it is.
+- **May a teacher decline being copied into families' Spaces?** Platform Open
+  Question 11, and the one this Feature is least able to answer alone: `REQ:teacher-
+  contact-copied-to-family` copies a **third party's** data into Spaces that third
+  party never chose, and a teacher's erasure request would have to reach every family
+  that ever held a card. Legal as much as product.
+- **Is the copied teacher card a snapshot or a synced brief?** Platform Open
+  Question 10. This Feature follows the platform recommendation (snapshot + link +
+  explicit refresh); the alternative deletes the card when the window ends, which is
+  tidier but takes back something the family think of as theirs.
 
-*Closed by this revision:* which surface a parent lands on first. The onboarding
+*Closed by the founder ratification of 2026-09-02:* **who grants the Window** — the
+previous BLOCKING question. School-grants stands, and a family-initiated *start* is
+added as contact linking rather than access codes (`REQ:family-initiated-enrollment`).
+This Feature is no longer blocked on it.
+
+*Closed by an earlier revision:* which surface a parent lands on first. The onboarding
 doctrine's answer — school-branded first contact, with the projection-target choice
 offered inside School Portal and management afterwards in sneat.app — is now settled
 for all four consuming products in the platform document's §9, and
