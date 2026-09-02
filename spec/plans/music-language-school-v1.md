@@ -127,7 +127,7 @@ the second is how a product talks itself out of the thing it is for.
 | **Classes via `create_class` / `enrol_student`** | Blocked: `AcademicYearID` is a required validated field and nothing can create an academic year. See [Decision 0002](../decisions/0002-groups-are-school-level-groupings.md). |
 | **Groups as child Spaces** | Rejected on the merits, not deferred — see [Decision 0002](../decisions/0002-groups-are-school-level-groupings.md). A child Space's `userIDs` is `[creator]` only and no endpoint adds a member to one, so every teacher except the creator would be denied the group's roster; and putting a student in a group Space forks their contact record, which is the one thing the family window cannot survive. |
 | **Group descriptions, emoji, a teacher-of-record, and empty groups that persist** | All of these want a contact-group *document*, and contactus has no endpoint that creates one — `api4contactus/routes.go` registers ten routes and none touches groups, while `IContactBase.groupIDs` is a contract-only field absent from both the create- and update-contact request DTOs. Named as an upstream ask in Decision 0002. |
-| **Rooms** | Would need an Assetus dependency to manage a list most schools of this size keep in their head. Revisit on demand — but see the row below, which changes what "revisit" means. |
+| **Rooms** | Would need an Assetus dependency to manage a list most schools of this size keep in their head. Revisit on demand — but see the row below, which changes what "revisit" means. **Since the OQ4 resolution this also has a named owner and a shape**: Task 19 and the platform Idea [`happening-asset-picker`](https://github.com/sneat-co/backstage/blob/main/spec/ideas/happening-asset-picker.md). Still not v1, and still not schoolus'. |
 | **Renting rooms out** *(committed later — founder direction)* | A school should be able to rent out its rooms the same way a community centre does. This is **not** a schoolus feature to design: `communitycentrum` is already designing exactly this capability, and its shape is settled enough to name — a room is a venue sub-asset with capacity groups (cc decisions [0005](https://github.com/sneat-co/communitycentrum/blob/main/spec/decisions/0005-venue-is-an-asset.md) and [0001](https://github.com/sneat-co/communitycentrum/blob/main/spec/decisions/0001-capacity-on-asset-and-happening.md)), a booking is a calendarius happening (cc [0002](https://github.com/sneat-co/communitycentrum/blob/main/spec/decisions/0002-bookings-are-happenings.md)), and conflict detection is Task 12 of [`communitycentrum/spec/plans/venue-booking-journey.md`](https://github.com/sneat-co/communitycentrum/blob/main/spec/plans/venue-booking-journey.md) — the largest single piece of engineering in that plan, since calendarius has no conflict detection at all today. **The consequence for whoever builds it: schoolus is the second consumer, so under the reuse-first rule the capability MUST be built product-neutral and shared, not `communitycentrum`-local.** A second consumer arriving after a capability has been built into one product is how the fleet grows forks; arriving before it is built is the cheapest moment there will ever be to say so. No schoolus tasks follow from this row — it exists to be read by the venue-booking stream. |
 | **Enrolment policy on a lesson — bookable now vs. needs approval, and who is eligible** *(committed later — founder direction)* | A school admin should be able to mark a happening as immediately bookable or as needing confirmation, and to limit who may enrol (a minimum age — "over ten"; a single-gender class). Specified as a forward requirement in [school-schedule](../features/schoolus/school-schedule/README.md) `REQ:enrolment-policy`, explicitly **not** in v1. Like room rental it belongs to the shared booking capability rather than to schoolus, and for the same reason: it is a happening-level policy, and schoolus is not its only consumer. |
 | **Public, no-auth surfaces** (a public timetable, a bookable trial lesson) | Firestore rules are membership-gated, so any anonymous surface needs server-side reads that do not exist — the same wall NoticeBoard hit. Trial booking would additionally need `bookius`, whose endpoints are stubs. |
@@ -150,7 +150,11 @@ the second is how a product talks itself out of the thing it is for.
 | Group ↔ lesson link | — | **Open** — but smaller than it was: a Group is now a set of contact ids and a happening's participants are contact ids, so the two objects share a key | Design decision; possibly `schoolus` |
 | Staff invites | `contactus/create_member` + `invites/*` + shared `InviteMemberPageComponent` / `JoinSpacePageComponent` | None; join route must be `/join/company`, not `club` | `schoolus` |
 | Weekly schedule data | Calendarius recurring happenings; Firestore read at `/spaces/{id}/ext/calendarius/` | **Deployed version too old** — host pins `v0.6.5`; participant/price fixes are `v0.6.14`/`v0.6.15` | `sneat-go` (pin bump) |
-| Lesson participants | `POST /v0/happenings/add_participants` | Role is the literal `"participant"` — no teacher/student distinction on the happening; must be resolved from the contact's own roles | `calendarius` if a typed role is wanted |
+| Lesson participants | `POST /v0/happenings/add_participants` | Role is the literal `"participant"` — no teacher/student distinction on the happening; must be resolved from the contact's own roles. **Confirmed in code 2026-09-02** and now sharper than "no typed role": the wire DTO has no role field at all, so it cannot be sent even by hand. Task 11 row (c) | `calendarius` — now **Task 16** |
+| Creating a lesson | Calendarius' own `new-happening` route and the calendar's add buttons, mounted with `calendariusRoutes` | **None.** Resolved by OQ4 — schoolus writes no lesson-creation surface. Recurrence works end to end; editing an existing happening is stubbed upstream (Task 11 row (a)) | `calendarius` (already built) |
+| Lesson tags | — | `HappeningDbo` embeds `with.TagsField` but nothing can populate it: absent from the create payload type, from the contract, from every endpoint and from the UI. Task 11 row (b) | `calendarius` — **Task 17** |
+| Inviting a student to a lesson | eventius' RSVP engine — deployed, attend-not-join, invitee by contact id | Cannot bind to an existing happening, and has no recurrence. Task 11 row (d) | `eventius` — **Task 18** |
+| A room on a lesson | — | `related` would structurally accept an asset ref; no producer, no picker, no exported component, no conflict detection. Task 11 row (e) | `assetus` + `calendarius` — **Task 19** |
 | Lesson price | `POST /v0/happenings/set_prices`; `IHappeningPrice` in the contract | Per-happening only. Per-slot `perPerson` exists in Go but **not in the TS contract** | `sneat-ext-contracts` |
 | Weekly grid component | **Not reused — build a small read-only grid.** `@sneat/extension-calendarius-runtime` does not exist (404 on npm) and `-ui`'s latest is **0.24.2** against this repo's 0.27.x line | None — the grid is a few dozen lines over data the surface already holds | `schoolus` |
 | Landing honesty | `ServiceCard`'s existing `status` prop | None — the mechanism is already there | `schoolus` |
@@ -472,6 +476,21 @@ silently.
 > body, rather than only in the PR #25 commit message. Reopens to `planning`
 > once the pin moves and Open Question 5 (brief repair) is settled.
 
+> **Cross-reference, added by the Open Question 4 resolution — this task now also
+> carries the create path.** OQ4 is resolved: the Schedule only reads, and lessons are
+> created through calendarius' own flow, which arrives *with* this surface. Mounting
+> `calendariusRoutes` mounts `calendar`, `new-happening` **and**
+> `happening/:happeningID` together, and the calendar's own add buttons link into the
+> second. Two consequences for whoever builds this task, and no change to its body
+> beyond them: the `new-happening` and `happening/:happeningID` routes must be
+> registered, not just the week view; and the "build a small read-only grid" conclusion
+> below rests on a package that was looked up under the wrong name — the runtime
+> library is published as **`@sneat/extension-calendarius`** (no `-runtime`), at
+> **0.24.3**, and `sneat-apps` already consumes exactly this. See OQ4 for the evidence.
+> The version-skew argument against taking a 0.24.x package into this 0.27.x bundle is
+> untouched by that correction and may still decide it — but it must be decided
+> knowingly, since a grid built alone has no create path behind it.
+
 Read the school's recurring happenings directly from Firestore — the
 `recurringHappenings` brief map on `/spaces/{spaceID}/ext/calendarius` and/or the
 `happenings` collection — and lay them out on a weekly grid by weekday code. Honest
@@ -507,29 +526,77 @@ trade. Mirror `CalendariusSpaceService`'s read shape without taking the UI packa
 **Id:** task-11
 **Verifies:** schoolus/school-schedule#ac:lesson-shows-teacher-and-students
 **Depends-On:** 10
-**Status:** blocked
+**Status:** planning
 **Size:** M
 
-> **Deferred for v1's initial ship**, transitively: this task depends on
-> Task 10, which is blocked on the `sneat-go` calendarius pin (see Task 10's
-> note). PR #25 (2026-09-02) did not build a lesson-detail surface. Reopens
-> to `planning` once Task 10 does and Open Question 4 (does the Schedule
-> create lessons, or only read them) is decided — this task cannot start
-> before that decision without shipping the permanently-empty surface its own
-> note above warns against.
+> **Reopened to `planning` by the Open Question 4 resolution (founder, 2026-09-02).**
+> The scope is now settled and narrow: **read-only**. This task builds no
+> create path, no edit form and no write call. Lessons are created and edited
+> through calendarius' own `new-happening` and `happening/:happeningID` routes,
+> which arrive with the week view Task 10 mounts. The task is still sequenced
+> behind Task 10 and still carries Task 10's `sneat-go` pin gate; what has
+> changed is that its two acceptance criteria are now satisfiable, because
+> something in the product creates a lesson.
 
 Open a lesson to show its participants resolved to contactus names by id, and its
 price when one is set — and nothing where one is not.
 
-> **Decide the scope before starting, not inside the task.** As written this task has
-> two acceptance criteria — `ac:lesson-shows-teacher-and-students` and
-> `ac:price-shown-when-set` — that a read-only surface cannot satisfy, because nothing
-> else in School Portal creates a happening, so there is no lesson to open. Either this
-> task also *creates* lessons (via the live `create_happening` / `add_slot` /
-> `add_participants` / `set_prices` endpoints, which stays inside the read/write
-> convention but is a larger task), or the two criteria are re-pointed at a
-> create-lessons task of their own. Shipping it read-only against these criteria means
-> declaring done a surface that is permanently empty.
+**Scope, now that OQ4 is closed:**
+
+- **Read-only.** No `create_happening`, no `add_slot`, no `add_participants`, no
+  `set_prices` call in schoolus code. The lesson-detail surface is a *view*.
+- **Teacher and students are resolved, not stored.** A happening's participants are
+  contact ids in its `related` map under `contactus`/`contacts`. Which of them is the
+  teacher is **not** on the happening — see row (c) of the table below — so it is
+  resolved from each contact's own `IContactBrief.roles`, exactly as
+  [Task 6](#task-6-teachers-students-and-parents-as-one-filtered-component) filters the
+  people surfaces, and with the same `pupil`-on-read tolerance. Section C's reuse
+  ledger already recorded this ("Role is the literal `participant` … must be resolved
+  from the contact's own roles"); it is now confirmed in code and is Task 16's
+  upstream ask.
+- **Price shown when set, nothing when not** — `IHappeningPrice` off the happening.
+- **The entry point to editing is calendarius', not ours.** Where the surface offers
+  "edit this lesson", it links to `happening/:happeningID`. It does not reimplement it.
+
+#### What exists today
+
+Checked against code on 2026-09-02, clause by clause against the founder's own
+sentence: *"Admin can create recurring happenings that take place on Thursday 4pm, add
+guitar tags, add teacher contact to the happening with teacher role. Should be able to
+send invites to students for the lesson. We might want to extend with some specifics —
+for example functionality to choose a room."* Two clauses hold; three do not. Every
+"absent" row is a task below, filed against the repo that owns it.
+
+| # | Clause | Verdict | Evidence |
+|---|---|---|---|
+| a | Create a **recurring** happening on a weekday at a time | **WORKS** | `calendariusRoutes` registers `calendar`, `new-happening` and `happening/:happeningID` (`calendarius/frontend/libs/extensions/calendarius/runtime/src/lib/calendarius-routing.ts:4-31`). `CalendarAddButtonsComponent` links into it as `new-happening?type=…&wd=…` (`.../ui/src/lib/components/calendar/components/calendar-add-buttons/calendar-add-buttons.component.ts:30-43`). The form carries a `recurring`/`single` segment and a "Create recurring happening" action (`.../components/happening-form/happening-form.component.html:3-15`, `:188`); the slot form offers `repeats='weekly'` with weekday checkboxes and pre-selects the weekday the button passed (`.../components/happening-slot-form/happening-slot-form.component.ts:176-197`, `:215-217`). Already mounted in production by `sneat-apps` (`libs/space/pages/src/lib/space/space-routing.module.ts:5`, `:120`). |
+| b | Add **tags** ("guitar") to the happening | **MODEL-ONLY, and the model half is orphaned** — no path can populate it | The stored record **does** have the field: `HappeningDbo` embeds the shared `with.TagsField` (`calendarius/backend/dbo4calendarius/happening_dbo.go:24`) and validates it (`:48`), and that primitive is exactly the right shape — `Tags []string`, free-form (`strongo/strongoapp/with/with_tags.go:8-10`), so "guitar" would fit. It is unreachable from every direction. **The create payload cannot carry it:** `CreateHappeningRequest.Happening` is a `*HappeningBrief` (`dto4calendarius/create_happening.go:14`), and `HappeningBrief` embeds only `HappeningBase` + `WithRelated` — **not** `TagsField` (`dbo4calendarius/happening_brief.go:5-9`). **No code ever writes it:** `Tags` appears exactly twice in the whole backend, both on `happening_dbo.go` above; there is no `set_tags` route in `api4calendarius/routes.go`. **The TypeScript contract does not know it exists:** `IHappeningBase` has no `tags` (contract 0.27.0, `sneat-extension-calendarius-contract.d.ts:40-57`). **No UI edits it:** zero `tags` occurrences in `frontend/libs/extensions/calendarius/{ui,runtime}/src`. The other candidate carriers are **closed enums** that cannot hold "guitar" anyway — `Level = 'beginners'\|'intermediate'\|'advanced'` (`.d.ts:107`), `ActivityType = 'appointment'\|'school'\|'lesson'\|'todo'` (`.d.ts:9`) — and the free-form `ext` blob (`.d.ts:50-56`) is per-extension private data, not a shared filterable tag. **Not to be confused with contact tags** — schoolus' own Groups (Task 8) tag a *contact* via `roles`; contactus' `ContactDbo` embeds the same `with.TagsField` (`contactus/backend/dbo4contactus/contact_dbo.go:23`) and is just as unwired. Different record, same orphan. |
+| c | Add a contact **with a `teacher` role** | **ABSENT** — and not merely "no picker" | The wire DTO has no role field at all: `HappeningContactsRequest` carries `Contacts []dbo4linkage.ShortSpaceModuleItemRef` (`calendarius/backend/dto4calendarius/happening_contacts_request.go:10-13`), so a caller cannot send one even by hand. Both facade call sites hardcode the literal: `RolesOfItem: []string{"participant"}` (`backend/facade4calendarius/happening_contact_add.go:76-90`, `:137-145`), and the frontend mirrors it (`ui/src/lib/components/happening-participants/happening-participants.component.ts:149`, `addRelatedItem(..., { participant: {…} })`). The **primitive underneath is capable** — `dbo4linkage.RelatedItem.RolesOfItem`/`RolesToItem` take arbitrary role keys, validated only for non-emptiness (`sneat-core-modules/linkage/dbo4linkage/with_related.go:96-100`, `:124-133`), and contactus already uses it for `parent`/`child`/`spouse`. `IHappeningParticipant { roles?: string[] }` exists in the published contract (`.d.ts:21-23`) with **zero references anywhere** — an aspirational type. Supplying a role in a raw `create_happening` `related` map is not a supported path and is now provenance-gated besides (`calendarius` `2958030`, `ValidateCallerSuppliedRelatedRefs`). |
+| d | Send **invites to students** for the lesson | **The right engine exists, in the wrong shape — nothing invites a student to a lesson today** | eventius has a real, deployed RSVP engine: `POST …/events/{eventID}/invitations`, invitee-link minting, and a **public, token-gated, anonymous-allowed** `POST /v0/api4eventius/rsvp/{token}` (`eventius/backend/eventius/handlers.go:112-139`), wired into production by `sneat-go/pkg/modules/eventius/module.go:97-123`. `Invitation` names the invitee **by `ContactID`** (`eventius/backend/eventius/invitation.go:24-31`) — the very contactus record schoolus already holds. **It is attend-not-join: it never calls `AddUserID`**, so unlike an invitus personal invite it does *not* hit [Decision 0001](../decisions/0001-school-people-are-contacts-not-members.md)'s privacy wall. Two things block it: an eventius event **creates its own** backing happening and there is no port to bind one to an *existing* happening (`eventius/backend/eventius/ports.go:29-34`), and `HappeningSpec` carries a single `Start` with no recurrence (`ports.go:12-27`), so a weekly lesson has no event to invite to. calendarius' frontend has zero invite/RSVP code. The unification that would join them — `sneat-specs` decision 0001 — is status **In Review** and unbuilt: `dbo4invitus.InviteDbo.TargetType` admits `""`, `tracker`, `user`, `commitment`, and no `happening`. |
+| e | Choose a **room** (asset picker) | **MODEL-ONLY, and unwired end to end** | A slot carries free-text `Locations []Location{Type,Title}` (`calendarius/backend/dbo4calendarius/slot.go:17`, `:51-54`); TS `SlotLocation` is `{title?, address?}` (`.d.ts:74-77`), and the room field's UI is **commented out** (`ui/.../happening-slot-form/happening-slot-form.component.html:270`, `:276`). The generic `related` map is structurally able to hold `["assetus"]["assets"][assetID]` — `HappeningDbo` embeds `WithRelatedAndIDs` (`happening_dbo.go:26`), the slot embeds `WithRelated` (`slot.go:15`), and validation enforces no key whitelist — and the doc comments on `HappeningKindAvailability` / `HappeningKindBooking` name exactly this design (`backend/dbo4calendarius/happening.go:45-53`). But **no producer exists**: zero `assetus` references in `calendarius/backend`, and no assetus dependency in its `go.mod`. See Task 19 and the backstage Idea it points at. |
+
+**Two caveats on row (a), found while checking it, that this task must not paper over.**
+Creating a recurring happening works; **editing one does not** —
+`HappeningFormComponent.submit()` reads, in full, `if (this.$happening()?.id) {
+alert('editing existing happening is not implemented yet') }`
+(`ui/.../happening-form/happening-form.component.ts:336-343`). And after a successful
+create the user is navigated back to the **calendar list**, not to the new happening
+(`:388-401`), against this repo's own `AGENTS.md` rule. Neither is schoolus' to fix, and
+neither blocks this task — adding participants to an *existing* happening goes through
+`HappeningParticipantsComponent` on the happening page, not through the form's
+`submit()`, so it is unaffected — but the lesson-detail surface must not offer an
+"edit lesson" affordance that lands on an `alert()`. Link to
+`happening/:happeningID` and let that page present whatever it actually supports.
+
+**What this table changes about v1.** Nothing in Tasks 1–15. Rows (b), (c), (d) and (e)
+are all *upstream* absences: not one of them is schoolus code, and not one of them
+blocks a read-only lesson-detail surface. Row (c) is the only one this task must design
+around, and it already has an answer — resolve the teacher from the contact's roles.
+
+> **Still gated on Task 10**, and therefore still on the `sneat-go`
+> `calendarius/backend` pin and on Open Question 5 (what repairs the briefs already
+> written under `v0.6.5`). The OQ4 resolution removes the *scope* blocker, not the
+> *dependency* one.
 
 ### Task 12: Extend the anonymous route walk
 
@@ -626,6 +693,212 @@ The admin journey had no acceptance criterion anywhere in the tree — the old T
 declared it verified `school-navigation#ac:menu-shows-five-school-items`, which Task 3
 already verifies. `schoolus#ac:admin-journey-walks-end-to-end` was added for it.
 
+### Cross-repo follow-ups from the Open Question 4 resolution (Tasks 16–19)
+
+Tasks 16–19 are **not schoolus work and not v1 work.** Each is a gap that Task 11's
+*What exists today* table proved absent, in a capability schoolus **consumes** and does
+not own. They are numbered into this plan because the plan format requires task numbers
+to run 1..N in document order and because this is where the evidence for them lives —
+but each names the repo that must land it, and none of them blocks Tasks 1–15.
+
+They are recorded here rather than opened as tasks in their target repos for a reason
+worth stating: **`calendarius` has no `spec/` tree at all**, and neither does `invitus`
+(which is not a repo — it is a module inside `sneat-core-modules`). Filing a task in
+those repos would mean standing up a spec tree first, which is a bigger decision than
+this change should take unasked. `eventius` and `assetus` both have plans of their own,
+and Tasks 18 and 19 should be carried into them by whoever picks them up.
+
+All four are **`planning`**, and all four state what they are blocked on. Two of them —
+16 and 17 — are the smallest useful things in this list and would each close a clause
+of the founder's sentence outright.
+
+### Task 16: A typed role on a happening participant
+
+**Id:** task-16
+**Repo:** `sneat-co/calendarius` (backend + frontend)
+**Verifies:** —
+**Depends-On:** —
+**Status:** planning
+**Blocked-On:** nothing technical. Needs an owner in `calendarius`, and a decision on
+whether the role vocabulary is open (free-form, like `IContactBrief.roles`) or closed.
+**Size:** S/M
+
+Let a caller say *which* role a contact holds on a happening, instead of the hardcoded
+literal `"participant"`. This is the single highest-value row in Task 11's table: it is
+the one the founder named explicitly ("add teacher contact to the happening with teacher
+role"), the one this plan's Section C reuse ledger already predicted, and the one whose
+absence forces every consumer to re-derive the teacher from the contact's own roles —
+which is wrong the moment a person is a teacher of one lesson and a student of another.
+That case is not hypothetical in a music school; adult learners who also teach are
+ordinary.
+
+The primitive underneath already supports it (`dbo4linkage.RelatedItem.RolesOfItem`
+takes arbitrary role keys, validated only for non-emptiness), so this is plumbing, not
+modelling.
+
+**Acceptance criteria:**
+
+- **AC:role-travels-on-the-wire** — `HappeningContactsRequest` carries an optional role
+  per contact; a request adding a contact with role `teacher` results in a `related`
+  entry whose `rolesOfItem` contains `teacher`, read back from the stored happening.
+- **AC:absent-role-still-means-participant** — a request that sends no role produces
+  exactly today's `participant` entry, byte for byte. No existing caller changes
+  behaviour, and no migration of existing happenings is required.
+- **AC:role-is-authorized-like-the-ref-is** — a supplied role goes through the same
+  provenance path as the contact ref itself (`ValidateCallerSuppliedRelatedRefs`,
+  calendarius `2958030`), so this does not reopen the cross-space hole that commit
+  closed.
+- **AC:ui-can-pick-one** — the happening-participants "add participant" flow offers the
+  role, and the happening page shows each participant's role. A consumer that does not
+  set one sees no new UI noise.
+- **AC:contract-carries-it** — the published TypeScript contract exposes the field, so
+  a consumer does not have to post untyped raw bodies to use it. (Note `IHappeningParticipant
+  { roles?: string[] }` already exists in the contract with zero references — decide
+  whether to adopt or delete that type rather than leaving a third shape.)
+
+### Task 17: Tags on a happening, reachable end to end
+
+**Id:** task-17
+**Repo:** `sneat-co/calendarius` (backend + contract + frontend)
+**Verifies:** —
+**Depends-On:** —
+**Status:** planning
+**Blocked-On:** nothing technical; needs a `sneat-ext-contracts` release for the
+contract half, and an owner in `calendarius`.
+**Size:** S
+
+Make the `tags` field that **already exists on the stored happening** actually
+reachable. Per Task 11's row (b) this is not a new model: `HappeningDbo` embeds
+`with.TagsField` and validates it. What is missing is every path to it — the create
+payload type omits it, no endpoint writes it, the TypeScript contract does not declare
+it, and no UI edits it.
+
+This is the cheapest of the four and it closes the founder's "add guitar tags" clause. A
+school tagging lessons `guitar`, `piano`, `beginner-group` is the same motion NoticeBoard
+and GameTable will want for filtering a busy diary, so the tag belongs on the happening,
+not in a schoolus-side overlay.
+
+**Acceptance criteria:**
+
+- **AC:tags-survive-a-create** — a `create_happening` request carrying
+  `tags: ["guitar"]` produces a stored happening whose `tags` read back as `["guitar"]`.
+  Today the field is silently dropped, because `HappeningBrief` does not embed
+  `TagsField`.
+- **AC:tags-are-editable-after-create** — tags can be changed on an existing happening
+  without recreating it, through a real endpoint (not a raw field write from the
+  client, which the Firestore rules forbid anyway).
+- **AC:tags-are-in-the-contract** — `IHappeningBase` (or brief) declares `tags`, so a
+  consumer reads them typed rather than as an untyped raw field.
+- **AC:tags-are-editable-in-the-ui** — the happening form and happening page let a user
+  add and remove a tag, and a happening with no tags shows no empty tag row.
+- **AC:no-second-tag-mechanism** — the implementation uses the existing
+  `with.TagsField`, and does not introduce a parallel tag list on the brief, in `ext`,
+  or on the slot.
+
+### Task 18: Invite a student to a lesson without making them a member
+
+**Id:** task-18
+**Repo:** `sneat-co/eventius` (engine + the port), with `sneat-core-modules/invitus` if
+the unified model is taken; `sneat-go` for the wiring
+**Verifies:** —
+**Depends-On:** 16 is helpful but not required
+**Status:** planning
+**Blocked-On:** a decision — extend eventius to bind an event to an **existing**
+recurring happening, or build `sneat-specs` decision 0001's unified
+`Target{type: "happening"}` model first. Decision 0001 is status **In Review** and
+unbuilt; picking it up is a much larger piece of work than the first option.
+**Size:** M (eventius-only) / L (via the unified model)
+
+Give a school a way to say "these six students are invited to Thursday's guitar lesson"
+that does **not** make them members of the school Space.
+
+**Why this is worth doing rather than deferring: the hard part is already solved, and
+solved in the shape schoolus needs.** [Decision 0001](../decisions/0001-school-people-are-contacts-not-members.md)
+rules out the invitus path because claiming a personal invite calls `AddUserID` and the
+deployed rules then grant that uid read of the school's whole subtree. eventius' RSVP is
+a different mechanism with the opposite property: its response endpoint is public,
+token-gated and anonymous-allowed, it never touches `space.userIDs`, and its
+`Invitation` names the invitee by `ContactID` — the same contactus record schoolus
+already holds. That is **attend-not-join**, which is exactly the primitive Decision 0001
+says the product needs and assumed did not exist. It is also already deployed.
+
+Two concrete gaps, both in eventius, neither large:
+
+1. **No binding to an existing happening.** `HappeningCreator` only *creates* the
+   backing happening (`eventius/backend/eventius/ports.go:29-34`). A lesson already
+   exists as a calendarius happening before anyone is invited, so eventius needs to
+   accept a happening id rather than mint one.
+2. **No recurrence.** `HappeningSpec` carries a single `Start` (`ports.go:12-27`), so a
+   weekly lesson has no event today. Decide whether an invitation is to the *series* or
+   to one occurrence — for a term enrolment it is the series, which is also what
+   `RESERVATION-MODEL.md` §1.1 calls a term enrolment on a recurring happening.
+
+**Acceptance criteria:**
+
+- **AC:invite-binds-to-an-existing-happening** — an event can be created against an
+  existing recurring happening's id, without eventius creating a second happening.
+- **AC:invitee-never-becomes-a-member** — after a student is invited and responds, the
+  school Space's `userIDs` is unchanged. Asserted as a test, not as prose — this is the
+  criterion Decision 0001 exists to protect.
+- **AC:invitation-names-a-contact** — the invitee is referenced by contactus contact id,
+  and no name, email or phone is copied onto the invitation record.
+- **AC:series-or-occurrence-is-explicit** — the model states which of the two an
+  invitation targets, and a recurring lesson's invitation list is readable without
+  enumerating occurrences.
+- **AC:a-school-can-send-one** — there is a surface, somewhere, from which a school
+  admin actually sends it. An engine with no door is not this task done.
+
+> **Do not route this through invitus as it stands.** Its `InviteDbo.TargetType` admits
+> `""`, `tracker`, `user` and `commitment` — there is no `happening` — and claiming a
+> personal invite adds a uid to the Space. Both would have to change first, which is
+> `sneat-specs` decision 0001's scope, not this task's.
+
+### Task 19: A room on a happening — the generic asset picker
+
+**Id:** task-19
+**Repo:** `sneat-co/assetus` (the asset type and the reusable picker) +
+`sneat-co/calendarius` (the reference on the happening and the field in the form)
+**Verifies:** —
+**Depends-On:** —
+**Status:** planning
+**Blocked-On:** the platform shape is settled in
+[`backstage/RESERVATION-MODEL.md`](https://github.com/sneat-co/backstage/blob/main/RESERVATION-MODEL.md)
+and cc decisions 0001/0002/0005, but **conflict detection does not exist anywhere in
+calendarius** and is the largest single piece of the venue-booking work. The *picker*
+does not have to wait for it; a room reference without conflict detection is still
+useful and still honest, provided the UI does not claim the room is free.
+**Size:** M for the picker and the reference; L if conflict detection is in scope
+
+The founder's own framing: *"functionality to choose a room (generic asset picker with
+specific asset type)."* Recorded as a platform Idea at
+[`backstage/spec/ideas/happening-asset-picker.md`](https://github.com/sneat-co/backstage/blob/main/spec/ideas/happening-asset-picker.md),
+because a school picking a room, a community centre picking a hall and a game venue
+picking a table are one capability with three vocabularies. **This task is the
+schoolus-visible half of that Idea; the Idea is where the design belongs.**
+
+Three things are in the way, all named with evidence in Task 11's row (e) and in the
+Idea: assetus has no room/venue asset type (NoticeBoard shoehorns rooms into `dwelling`
+subtypes), assetus' published entry point exports **no components at all** so its
+existing `AssetsListComponent` / `AssetCardComponent` cannot be reached from another
+repo, and nothing has ever written an asset reference onto a happening even though the
+`related` map would structurally accept one.
+
+**Acceptance criteria:**
+
+- **AC:asset-type-filter-is-a-parameter** — the picker takes the asset type(s) to offer
+  as an input and is not hardcoded to rooms; a caller asking for tables gets tables.
+- **AC:picker-is-reachable-from-another-repo** — it is exported from the published
+  assetus entry point, and a consumer repo imports it without reaching into an internal
+  path.
+- **AC:the-room-lands-on-the-happening** — choosing a room writes an asset reference the
+  happening actually carries, readable back, and a happening with no room reads as
+  having none rather than as an empty string.
+- **AC:no-room-vocabulary-in-the-consumer** — schoolus (and NoticeBoard, and GameTable)
+  supply the label, not a product-specific asset model. One capability, three
+  vocabularies.
+- **AC:honest-about-conflicts** — until conflict detection exists, the surface does not
+  state or imply that a chosen room is free at that time. Silence, not a false green.
+
 ## Open Questions
 
 Ranked. Only the first two are candidates for the founder; the rest are engineering
@@ -659,11 +932,48 @@ calls that the implementing agent can take with the evidence recorded here.
    with the child Space. The re-scope helps here: a Group is now a set of contact ids
    and a happening's participants are contact ids, so the two objects finally speak the
    same language. Blocks the group-aware part of Tasks 10–11, not the schedule itself.
-4. **Does the Schedule create lessons, or only read them?** *(engineering)*
-   Read-only is honest but leaves the surface permanently empty, since nothing else in
-   School Portal creates a happening. Creating uses live endpoints and stays within the
-   read convention. **Decide before Task 11 starts, not inside it** — as written, both
-   of Task 11's acceptance criteria are unsatisfiable without the create path.
+4. **Does the Schedule create lessons, or only read them?** ~~*(engineering)*~~
+   **RESOLVED — founder decision, 2026-09-02. The Schedule only READS. Lessons are
+   created through calendarius' own new-happening flow, which the week view brings with
+   it.** School Portal writes no lesson-creation surface of its own.
+
+   The question was posed as a dilemma — read-only leaves the surface permanently
+   empty, creating expands the task — and the dilemma was false, because it assumed
+   School Portal would have to *build* the create path. It does not. Mounting
+   `calendariusRoutes` mounts three routes, not one:
+   `calendar`, `new-happening` and `happening/:happeningID`
+   (`calendarius/frontend/libs/extensions/calendarius/runtime/src/lib/calendarius-routing.ts:4-31`),
+   and `CalendarAddButtonsComponent` links straight into the second of them
+   (`.../ui/src/lib/components/calendar/components/calendar-add-buttons/calendar-add-buttons.component.ts:30-43`,
+   navigating to `space/{spaceType}/{spaceID}/new-happening?type=…&wd=…`). So the
+   moment Task 10 mounts the week view, the admin has the add-a-lesson button, the
+   create form and the lesson detail page — none of it schoolus code.
+
+   In the founder's own terms: *"Admin can create recurring happenings that take place
+   on Thursday 4pm, add guitar tags, add teacher contact to the happening with teacher
+   role. Should be able to send invites to students for the lesson."* Task 11's
+   **What exists today** table checks each clause of that sentence against the code and
+   reports what is true. Two clauses hold, three do not, and the three become Tasks
+   16–19 below, filed against the repo that owns each — not against schoolus, which
+   owns none of them.
+
+   **A correction this resolution forces, and the reason it is recorded here rather
+   than only in Task 10.** This plan and the school-schedule Feature both state that
+   "`@sneat/extension-calendarius-runtime` does not exist (404 on npm)". That is true
+   of *that name* and false of the thing. The runtime library's `package.json` declares
+   its name as **`@sneat/extension-calendarius`** — no `-runtime` suffix — and it is
+   published, at **0.24.3**, exporting exactly `provideCalendarius` and
+   `calendariusRoutes` (`.../runtime/src/index.ts:1-2`). The precedent is already in
+   the fleet: `sneat-apps` imports `calendariusRoutes` from `@sneat/extension-calendarius`
+   and spreads it into the space route table
+   (`libs/space/pages/src/lib/space/space-routing.module.ts:5` and `:120`, pinned
+   `0.24.2` in its `package.json:74`). The npm 404 was a wrong package name, not a
+   missing package, and the "build a small read-only grid" conclusion drawn from it
+   rested on a false premise. **Resolving that trade is Task 10's, not this
+   resolution's** — the version-skew argument (0.24.x UI into a 0.27.x bundle with an
+   NG0201 history) survives the correction and may still decide it — but a create path
+   only exists if the routes are mounted, so the two questions are now coupled and the
+   fact is recorded where both can see it.
 5. **What repairs the recurring briefs already written under the v0.6.5 pin?**
    *(engineering)* A fallback read of the full happening document when a brief looks
    stripped, or a one-off backfill. See Task 10's note; this is separate from, and
@@ -702,5 +1012,25 @@ The --tasks=complete pass above swept every task, including these four, which PR
 
 **Reconciled Blocked → Complete, Task 8 only (phase B).** The `sneat-core-modules` role-write policy this task's design was queued behind landed at v0.68.1; schoolus's own pin was bumped to it. A Groups list, create flow (name + at least one existing member), Group detail/roster and add-existing-member pages shipped, all writing the `group:<id>` / paired `group-name:<id>:<name>` tags through a real, already-deployed contactus write — see Task 8's own body above for the client-contract gap this hit and how it was worked around (`GroupMembershipService` calling `contactus/update_contact` directly, not through the incomplete `CONTACT_SERVICE.updateContact()` wrapper), **and for the version-gated caveat on that write's server-side authorization** — an adversarial review of this PR found the original text here overclaimed it as unconditionally "server-enforced" when production's deployed contactus pin (v0.1.14) predates the gate (introduced in v0.2.0); corrected in place, in Task 8's body and in decision 0002. Verified: `ext-schoolus-ui`/`schoolus-app` lint, test and build all green (97 frontend tests: 74 ext-schoolus-ui + 1 ext-schoolus-runtime + 22 schoolus-app — corrected from an initial miscount of 94 in the PR's own commit message; an adversarial review had separately measured 75 (52+1+22) against the commit before this fix, and the count grew further here because this fix itself added tests enforcing `AC:ui-never-says-team-or-tag` against the four Group page templates); `prod-smoke.spec.ts`'s route walk extended with the three new routes and run locally against the production bundle (24/24 passing). Task 15 remains blocked — it also depends on Task 11 (Schedule), still gated on the `sneat-go` calendarius pin — so this reconciliation touches only Task 8's own status line, not Task 15's.
 
-Evidence: PR #25, PR #24, PR #23, this change (Groups phase B, wb worktree `groups-phase-b`)
+**Open Question 4 resolved (founder, 2026-09-02); Task 11 reopened `blocked → planning`
+and re-scoped read-only; Tasks 16–19 added.** The Schedule only reads. Lessons are
+created through calendarius' own new-happening flow, which mounting `calendariusRoutes`
+brings with the week view — so Task 11's two acceptance criteria became satisfiable
+without schoolus building a create path, which was the whole substance of the question.
+Task 11 now carries a **What exists today** table checking each clause of the founder's
+sentence against code: recurrence **works**; happening tags are **model-only and
+orphaned** (the field is on `HappeningDbo`, and no path can populate it); a typed role
+on a participant is **absent** from the wire DTO, not merely from the UI; inviting a
+student is **absent**, though eventius' deployed, attend-not-join RSVP engine is the
+right primitive and does not breach Decision 0001; and a room reference is
+**model-only and unwired**. The four absences became Tasks 16–19, each naming its owning
+repo — none of them schoolus, none of them blocking Tasks 1–15. Task 11 remains
+sequenced behind Task 10 and its `sneat-go` pin gate. Task 10's body is untouched apart
+from a cross-reference recording that the create routes come with the week view, and
+that the runtime package this plan twice called a 404 is published under a different
+name (`@sneat/extension-calendarius@0.24.3`) and already consumed by `sneat-apps` —
+which the Task 10 lane must weigh, since the grid-vs-package trade was argued partly
+from that error.
+
+Evidence: PR #25, PR #24, PR #23, Groups phase B (wb worktree `groups-phase-b`), this change (OQ4, wb worktree `oq4-lessons`)
 *This document follows the https://specscore.md/plan-specification*
