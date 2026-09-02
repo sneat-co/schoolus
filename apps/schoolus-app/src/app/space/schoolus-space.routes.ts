@@ -1,4 +1,5 @@
 import { Route } from '@angular/router';
+import { provideCalendarius } from '@sneat/extension-calendarius';
 import {
   schoolusRoutes,
   SchoolusSpaceMenuComponent,
@@ -13,7 +14,17 @@ import { SpaceComponentBaseParams } from '@sneat/space-components';
 export const schoolusSpaceRoutes: Route[] = [
   {
     path: '',
-    providers: [SpaceComponentBaseParams],
+    providers: [
+      SpaceComponentBaseParams,
+      // Binds SCHEDULE_NAV_SERVICE — required unconditionally by the
+      // calendarius week view mounted on 'schedule' (CalendarWeekdayComponent /
+      // CalendarAddButtonsComponent inject it with no `{ optional: true }`,
+      // so its absence is a NullInjectorError, not a degraded UI). Mirrors
+      // sneat-apps' OWN space route wiring exactly: "Extension implementations
+      // belong to the space route, never app bootstrap"
+      // (sneat-app-space.routes.ts).
+      ...provideCalendarius(),
+    ],
     children: [
       {
         // schoolus-specific side menu (space selector + the space's lists) instead

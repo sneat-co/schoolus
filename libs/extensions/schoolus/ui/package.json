@@ -24,7 +24,9 @@
     "@sneat/api": "^0.27.0",
     "@sneat/extension-contactus": "^0.14.0",
     "@sneat/extension-contactus-contract": "^0.12.2",
-    "@sneat/extension-contactus-ui": "^0.14.0"
+    "@sneat/extension-contactus-ui": "^0.14.0",
+    "@sneat/extension-calendarius": "^0.24.4",
+    "@sneat/extension-calendarius-ui": "^0.24.4"
   },
   "sideEffects": false
 }
