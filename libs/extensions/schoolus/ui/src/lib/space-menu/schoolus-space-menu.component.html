@@ -37,9 +37,23 @@
     [disabled]="$disabled()"
     (click)="closeMenu()"
   >
-    <ion-icon name="school-outline" slot="start" />
+    <ion-icon name="home-outline" slot="start" />
     <ion-label>School Portal</ion-label>
   </ion-item>
+
+  <!-- The school's sections — the same array the overview's Menu card shows. -->
+  @for (item of menuItems; track item.path) {
+    <ion-item
+      tappable
+      [routerLink]="spacePageUrl(item.path)"
+      routerDirection="root"
+      [disabled]="$disabled()"
+      (click)="closeMenu()"
+    >
+      <ion-icon [name]="item.icon" slot="start" />
+      <ion-label>{{ item.title }}</ion-label>
+    </ion-item>
+  }
 
   <sneat-auth-menu-item />
 </ion-list>

@@ -8,7 +8,9 @@ import {
 } from '@sneat/app';
 import type { SneatApp } from '@sneat/core';
 import { authRoutes } from '@sneat/auth-ui';
+import { provideContactus } from '@sneat/extension-contactus';
 import { provideSchoolus } from '@sneat/extension-schoolus';
+import { RandomIdService } from '@sneat/random';
 import { App } from './app/app';
 import { appRoutes } from './app/app.routes';
 import { schoolusAppEnvironmentConfig } from './environments/environment';
@@ -17,6 +19,15 @@ import { registerIonicons } from './register-ionicons';
 bootstrapApplication(App, {
   providers: [
     ...getStandardSneatProviders(schoolusAppEnvironmentConfig),
+    // The people surfaces read through CONTACTUS_SPACE_SERVICE and create
+    // through CONTACT_SERVICE; the app is the composition root, so it is the
+    // one place allowed to bind those contract tokens to the contactus runtime.
+    ...provideContactus(),
+    // InviteService (bound by provideContactus) injects RandomIdService, which
+    // is NOT providedIn root; getStandardSneatProviders supplies only its
+    // RANDOM_ID_OPTIONS. Missing it shows up as NG0201 on the invite pages in
+    // the production bundle, which is what prod-smoke exists to catch.
+    RandomIdService,
     // Bind the template contract token (SCHOOLUS_SERVICE) to its concrete
     // implementation. The app is the composition root and may wire -internal.
     ...provideSchoolus(),

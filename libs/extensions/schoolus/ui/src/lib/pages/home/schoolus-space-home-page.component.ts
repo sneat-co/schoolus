@@ -1,41 +1,111 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   IonButtons,
+  IonCard,
   IonContent,
   IonHeader,
+  IonIcon,
+  IonItem,
+  IonLabel,
   IonMenuButton,
+  IonSkeletonText,
   IonTitle,
   IonToolbar,
 } from '@ionic/angular';
+import {
+  SpaceBaseComponent,
+  SpaceComponentBaseParams,
+} from '@sneat/space-components';
+import { SpaceServiceModule } from '@sneat/space-services';
+import { ClassName } from '@sneat/ui';
+import { schoolMenuItems } from '../../school-menu-items';
 
-// Minimal space-scoped landing page for the schoolus (School Portal) extension.
-// It is the first buildable scaffold: it renders the portal title and a
-// placeholder "Classes" heading. Richer School Portal pages (classes,
-// timetable, attendance, grades) will replace/extend this as the MVP lands.
+// The school's overview: the way in to each of the five surfaces, plus the same
+// items again as a card below the `lg` breakpoint, where the split pane
+// collapses and the side menu hides behind the burger.
+//
+// Deliberately NO counts, charts or summary tiles. A "0 unpaid fees" tile would
+// be the same dishonesty this tree is correcting on the landing page: a count
+// of a capability that does not exist reads as data, not as absence.
 @Component({
   selector: 'schoolus-space-home-page',
   imports: [
-    IonHeader,
-    IonToolbar,
-    IonTitle,
-    IonContent,
+    SpaceServiceModule,
+    RouterLink,
     IonButtons,
+    IonCard,
+    IonContent,
+    IonHeader,
+    IonIcon,
+    IonItem,
+    IonLabel,
     IonMenuButton,
+    IonSkeletonText,
+    IonTitle,
+    IonToolbar,
+  ],
+  providers: [
+    { provide: ClassName, useValue: 'SchoolusSpaceHomePageComponent' },
+    SpaceComponentBaseParams,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ion-header>
-      <ion-toolbar>
+      <ion-toolbar color="light">
         <ion-buttons slot="start">
-          <ion-menu-button />
+          <ion-menu-button menu="mainMenu" />
         </ion-buttons>
-        <ion-title>School Portal</ion-title>
+        <ion-title>🏫 {{ $space().brief?.title || 'School Portal' }}</ion-title>
       </ion-toolbar>
     </ion-header>
-    <ion-content class="ion-padding">
-      <h1>School Portal</h1>
-      <h2>Classes</h2>
+
+    <ion-content>
+      <ion-card class="last-child-no-border">
+        <ion-item color="divider" lines="full">
+          <ion-label color="medium">Your school</ion-label>
+        </ion-item>
+        @if ($space().brief?.title) {
+          @for (item of menuItems; track item.path) {
+            <ion-item
+              tappable
+              [routerLink]="spacePageUrl(item.path)"
+              routerDirection="root"
+              detail="true"
+            >
+              <ion-icon [name]="item.icon" slot="start" />
+              <ion-label>{{ item.title }}</ion-label>
+            </ion-item>
+          }
+        } @else {
+          <ion-item lines="none">
+            <ion-skeleton-text [animated]="true" style="width: 60%" />
+          </ion-item>
+        }
+      </ion-card>
+
+      <!-- The side menu's items, as a card — only below the lg breakpoint,
+           where the split pane collapses and the side menu is behind the
+           burger. Same array, so the two can never disagree. -->
+      <ion-card class="ion-hide-lg-up last-child-no-border">
+        <ion-item color="divider" lines="full">
+          <ion-label color="medium">Menu</ion-label>
+        </ion-item>
+        @for (item of menuItems; track item.path) {
+          <ion-item
+            tappable
+            [routerLink]="spacePageUrl(item.path)"
+            routerDirection="root"
+            detail="true"
+          >
+            <ion-icon [name]="item.icon" slot="start" />
+            <ion-label>{{ item.title }}</ion-label>
+          </ion-item>
+        }
+      </ion-card>
     </ion-content>
   `,
 })
-export class SchoolusSpaceHomePageComponent {}
+export class SchoolusSpaceHomePageComponent extends SpaceBaseComponent {
+  protected readonly menuItems = schoolMenuItems;
+}

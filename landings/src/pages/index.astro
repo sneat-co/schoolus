@@ -6,28 +6,28 @@ const steps = [
   {
     icon: "1️⃣",
     title: "Create your school",
-    text: "Name it and set your terms. Your school gets its own portal at your-school.school-portal.app in minutes.",
+    text: "Name it and you have a private space for your school in minutes — no setup call, no IT team.",
   },
   {
     icon: "2️⃣",
-    title: "Add students, families and teachers",
-    text: "Invite everyone in a few taps. Families and staff get their own secure sign-in.",
+    title: "Add your teachers, students and parents",
+    text: "Build your rosters in a few taps. Teachers get their own secure sign-in; students and parents are records you keep, not logins to manage.",
   },
   {
     icon: "3️⃣",
-    title: "Build your timetable & take attendance",
-    text: "Set up your weekly timetable and mark attendance from any phone.",
+    title: "Group them into ensembles and levels",
+    text: "Wednesday Ensemble, B1 Intermediate — name the groups your school actually teaches, and see who is in each.",
   },
   {
     icon: "4️⃣",
-    title: "Keep everyone in sync",
-    text: "Announcements, messages, documents and fees — all in one place the whole school shares.",
+    title: "See your week at a glance",
+    text: "Your weekly lesson schedule, with who teaches what and when, on any phone.",
   },
 ];
 
 const why = [
   { icon: "🏫", title: "One place for the whole school" },
-  { icon: "👨‍👩‍👧", title: "Parents & students always in the loop" },
+  { icon: "👨‍👩‍👧", title: "Every family's details in one roster" },
   { icon: "⚡", title: "Set up in minutes, no IT team" },
   { icon: "🔒", title: "You own your data (privacy-first)" },
 ];
@@ -42,10 +42,9 @@ const why = [
         in one place.
       </h1>
       <p class="lede">
-        School Portal is family-first school management software for small
-        academies — students, families, timetable, attendance, messaging and
-        fees in one place. Give your school its own portal at
-        <strong>your-school.school-portal.app</strong>.
+        School Portal is school management software for small academies — your
+        teachers, students and parents, the groups you teach them in, and your
+        weekly lesson schedule, in one place you can open on any phone.
       </p>
 
       <div class="cta-row">
@@ -79,43 +78,40 @@ const why = [
     </div>
   </section>
 
-  <!-- One portal, three views -->
+  <!-- Who it is for today, and what is coming -->
   <section id="portals" class="section soft">
     <div class="container">
       <div class="text-center section-head">
-        <p class="eyebrow">One portal, three views</p>
-        <h2>A parent portal, student portal and teacher portal in one</h2>
+        <p class="eyebrow">Who signs in today</p>
+        <h2>Built for the people who run the school</h2>
         <p class="section-sub">
-          Everyone signs in to the same school portal and sees exactly what they
-          need — nothing more, nothing less.
+          Today School Portal is for your staff. Family sign-in is coming — we
+          would rather say that plainly than ship it before it is private by
+          design.
         </p>
       </div>
 
-      <div class="grid grid-3">
-        <div class="portal-card">
-          <span class="portal-icon" aria-hidden="true">👨‍👩‍👧</span>
-          <h3>Parent portal</h3>
-          <p>
-            The parent portal keeps families in the loop: timetable,
-            attendance, announcements, messages, documents and fees for every
-            child — on any phone.
-          </p>
-        </div>
-        <div class="portal-card">
-          <span class="portal-icon" aria-hidden="true">🎓</span>
-          <h3>Student portal</h3>
-          <p>
-            The student portal shows each learner their own timetable,
-            classes, homework and messages, so they always know what's next.
-          </p>
-        </div>
+      <div class="grid grid-2 featured">
         <div class="portal-card">
           <span class="portal-icon" aria-hidden="true">🍎</span>
-          <h3>Teacher portal</h3>
+          <h3>Owners, administrators and teachers</h3>
           <p>
-            The teacher portal lets staff take attendance, run their timetable
-            and message families in seconds — no paperwork, no spreadsheets.
+            Your staff sign in with their own accounts and share one view of the
+            school: who teaches, who learns, who to call about a child, the
+            groups you teach, and the week ahead.
           </p>
+          <p class="status-line status-live">Available now</p>
+        </div>
+        <div class="portal-card">
+          <span class="portal-icon" aria-hidden="true">👨‍👩‍👧</span>
+          <h3>Parent and student sign-in</h3>
+          <p>
+            A family should see their own child and nobody else's. Doing that
+            properly needs an access model we are building rather than a screen
+            that merely hides the rest, so families are records your staff keep
+            for now — not logins.
+          </p>
+          <p class="status-line status-soon">Coming soon</p>
         </div>
       </div>
     </div>
@@ -135,20 +131,18 @@ const why = [
 
       <div class="grid grid-2 featured">
         <ServiceCard
-          icon="🗓️"
-          title="Timetable & attendance"
-          examples="Build your weekly timetable and take attendance from any device. Families and students see changes instantly."
+          icon="👥"
+          title="Teachers, students & parents"
+          examples="Three rosters over one set of records: who teaches here, who learns here, and who to call about a child. Invite your teachers to their own sign-in."
           status="live"
           href="/login"
           cta="Start your school portal"
         />
         <ServiceCard
-          icon="💬"
-          title="Messaging, documents & fees"
-          examples="Send announcements, message parents, share documents and track fees — the whole school stays in sync in one place."
-          status="live"
-          href="/login"
-          cta="Start your school portal"
+          icon="🗓️"
+          title="Weekly lesson schedule"
+          examples="Your week laid out by day, showing each lesson and who is in it. Attendance registers come later — we are not claiming them yet."
+          status="soon"
         />
       </div>
     </div>
@@ -159,7 +153,7 @@ const why = [
     <div class="container">
       <div class="text-center section-head">
         <p class="eyebrow">Why School Portal</p>
-        <h2>Made for small academies, loved by families</h2>
+        <h2>Made for small academies</h2>
       </div>
       <div class="grid grid-4 why">
         {why.map((w) => (
@@ -175,10 +169,9 @@ const why = [
   <!-- Final CTA -->
   <section class="section cta-band">
     <div class="container text-center">
-      <h2>Give your school its own portal</h2>
+      <h2>Give your school one place to run from</h2>
       <p>
-        Free to start, set up in minutes, and you always own your data. The
-        school portal your students and families will actually use.
+        Free to start, set up in minutes, and you always own your data.
       </p>
       <a class="btn btn-primary" href="/login">Start your school portal</a>
     </div>
@@ -258,7 +251,20 @@ const why = [
   .portal-card p {
     font-size: 0.9rem;
     color: var(--color-text-muted);
-    margin: 0;
+    margin: 0 0 0.6rem;
+  }
+  .portal-card p:last-child {
+    margin-bottom: 0;
+  }
+  .status-line {
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+  .status-live {
+    color: var(--color-accent);
+  }
+  .status-soon {
+    color: var(--color-text-muted);
   }
 
   .featured {
