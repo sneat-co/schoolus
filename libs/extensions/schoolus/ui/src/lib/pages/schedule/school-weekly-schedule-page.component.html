@@ -1,0 +1,37 @@
+<ion-header>
+  <ion-toolbar color="light">
+    <ion-buttons slot="start">
+      <ion-back-button [text]="null" [defaultHref]="$defaultBackUrl()" />
+    </ion-buttons>
+    <ion-title
+      >🗓️ Schedule
+      @if ($space().brief?.title) {
+        &#64; {{ $space().brief?.title }}
+      }
+    </ion-title>
+    <ion-buttons slot="end">
+      <ion-menu-button menu="mainMenu" />
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if ($hasNoLessons() === true) {
+    <!-- Honest empty state — schoolus/school-schedule#ac:weekly-lessons-render:
+         a school with no lessons yet gets a plain statement rather than a
+         blank grid that reads as broken. The calendar below still renders
+         (with its own "+" buttons on each day), so acting on this is one tap
+         away. -->
+    <ion-card class="last-child-no-border">
+      <ion-item lines="none">
+        <ion-label class="ion-text-wrap">
+          <h2>No lessons yet</h2>
+          <p>
+            Once a lesson is scheduled, its weekly time slots show up below.
+          </p>
+        </ion-label>
+      </ion-item>
+    </ion-card>
+  }
+  <sneat-calendar [$space]="$space()" [tab]="'week'" />
+</ion-content>

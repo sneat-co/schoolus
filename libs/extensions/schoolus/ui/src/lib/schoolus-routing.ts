@@ -1,6 +1,6 @@
 import { Route } from '@angular/router';
+import { calendariusRoutes } from '@sneat/extension-calendarius';
 import { ISchoolContactsRouteData } from './pages/contacts/school-contacts-page.component';
-import { INotBuiltYetRouteData } from './pages/not-built-yet/not-built-yet-page.component';
 import { inviteRoleGuard, newPersonRoleGuard } from './role-param.guard';
 import {
   SchoolRoleParent,
@@ -21,12 +21,30 @@ const contactsPage = () =>
 
 const contactsData = (data: ISchoolContactsRouteData) => ({ ...data });
 
-const notBuiltYetPage = () =>
-  import('./pages/not-built-yet/not-built-yet-page.component').then(
-    (m) => m.NotBuiltYetPageComponent,
+const weeklySchedulePage = () =>
+  import('./pages/schedule/school-weekly-schedule-page.component').then(
+    (m) => m.WeeklySchedulePageComponent,
   );
 
-const notBuiltYet = (data: INotBuiltYetRouteData) => ({ ...data });
+// calendarius' OWN 'new-happening' and 'happening/:happeningID' routes — the
+// SAME pages sneat-app mounts (space-routing.module.ts: `...calendariusRoutes`).
+// The 'schedule' route below embeds calendarius' week view, and that view's
+// own "+" button and slot taps navigate to these paths unconditionally
+// (CalendarAddButtonsComponent / CalendarWeekdayComponent / DaySlotItemComponent
+// all call SCHEDULE_NAV_SERVICE / CalendarNavService with no guard) — without
+// them mounted, both are dead links (NG04002). calendarius' own 'calendar'
+// route is filtered out: this app's 'schedule' route is the entry point, with
+// its own school-branded shell, not calendarius' CalendarPageComponent.
+//
+// This mounts calendarius' generic, unmodified happening pages — zero schoolus
+// code — so it is NOT school-schedule Task 11 (a schoolus-built lesson detail
+// with participants/price resolved via contactus briefs), which stays
+// unbuilt. It DOES make lesson creation mechanically reachable, which bears on
+// Open Question 4 ("does the Schedule create lessons?"); see the plan's Task
+// 10 note.
+const calendariusHappeningRoutes: Route[] = calendariusRoutes.filter(
+  (r) => r.path === 'new-happening' || r.path === 'happening/:happeningID',
+);
 
 // Space-scoped routes for the schoolus (School Portal) extension.
 export const schoolusRoutes: Route[] = [
@@ -163,13 +181,8 @@ export const schoolusRoutes: Route[] = [
   },
   {
     path: 'schedule',
-    data: notBuiltYet({
-      title: 'Schedule',
-      emoji: '🗓️',
-      summary: 'The weekly lesson schedule is not built yet.',
-      detail:
-        'It will read your lessons from the shared calendar rather than storing a timetable of its own — which is also why there is nothing here to show you in the meantime.',
-    }),
-    loadComponent: notBuiltYetPage,
+    data: { title: 'Schedule' },
+    loadComponent: weeklySchedulePage,
   },
+  ...calendariusHappeningRoutes,
 ];

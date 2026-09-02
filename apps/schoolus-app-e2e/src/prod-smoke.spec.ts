@@ -59,6 +59,10 @@ const ROUTES = [
   '/space/company/probe-school-id/groups/probe-group-id',
   '/space/company/probe-school-id/groups/probe-group-id/add-member',
   '/space/company/probe-school-id/schedule',
+  // calendarius' own routes, mounted alongside 'schedule' so the week view's
+  // "+" button and slot taps are not dead links (plan task 10).
+  '/space/company/probe-school-id/new-happening',
+  '/space/company/probe-school-id/happening/probe-happening-id',
   '/space/company/probe-school-id/new-person/student',
   '/space/company/probe-school-id/new-person/parent',
   '/space/company/probe-school-id/new-person/teacher',

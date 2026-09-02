@@ -87,6 +87,20 @@ describe('schoolusRoutes', () => {
     }
   });
 
+  it('mounts the calendarius week view on schedule, plus its happening routes (plan task 10)', () => {
+    // 'schedule' must not be the old notBuiltYet placeholder any more, and the
+    // routes calendarius' own week view navigates to unconditionally
+    // ('new-happening' on "+", 'happening/:happeningID' on a slot tap) must be
+    // registered too — omitting either leaves a dead link (NG04002). See
+    // schoolus-routing.ts's own comment for the full reasoning.
+    for (const path of ['schedule', 'new-happening', 'happening/:happeningID']) {
+      expect(
+        schoolusRoutes.some((r) => r.path === path),
+        `missing route "${path}"`,
+      ).toBe(true);
+    }
+  });
+
   it('filters each people surface by its own roles', () => {
     const rolesOf = (path: string) =>
       schoolusRoutes.find((r) => r.path === path)?.data?.['roles'];

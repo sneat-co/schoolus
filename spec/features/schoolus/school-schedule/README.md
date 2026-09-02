@@ -198,19 +198,30 @@ owner of either.
   `CalendariusSpaceService extends SpaceModuleService<ICalendariusSpaceDbo>` and
   `HappeningService` over `ModuleSpaceItemService<IHappeningBrief, IHappeningDbo>`
   (`'calendarius', 'happenings'`). Same pattern, same path.
-- **Grid component — settled: build a small read-only grid.** Calendarius ships
-  `CalendarComponent` / `CalendarWeekComponent` and a routed `CalendarPageComponent`,
-  and reusing them looked like the cheaper path. It is not, and the reason is version
-  arithmetic rather than taste. `@sneat/extension-calendarius-runtime` **does not
-  exist** — it is a 404 on npm, and the earlier draft of this Feature named it anyway.
-  `@sneat/extension-calendarius-ui` does exist, but its latest published version is
-  **0.24.2**, against a contract line this repo pins at `^0.27.1` (`package.json:41`),
-  a host pinned at 0.27.3 (`sneat-go/go.mod:104`), and live siblings `-internal` /
-  `-shared` at 0.27.2. Introducing a 0.24.x UI package into a 0.27.x bundle that
-  already has a **documented NG0201 duplicate-instance history** (PR #16) trades a
-  read-only weekly grid — a few dozen lines over data the surface already holds — for
-  the exact failure mode this app's prod-smoke gate exists to catch. A small grid it
-  is; the decision is recorded here so it is not relitigated inside the task.
+- **Grid component — reversed 2026-09-02 (plan task 10): reuse `CalendarComponent`,
+  not a small grid.** The earlier "settled: build a small read-only grid" call here
+  was wrong on the facts, not merely superseded. It compared
+  `@sneat/extension-calendarius-ui`'s OWN package version (0.24.x) to
+  `@sneat/extension-calendarius-contract`'s version (0.27.x) — two DIFFERENT
+  packages, so the "0.24.x against a 0.27.x line" framing was never a real
+  incompatibility — and it named `@sneat/extension-calendarius-runtime` as a 404,
+  which was true when written and is not true of `@sneat/extension-calendarius`
+  (the actual runtime package name) as of task 10. Verified via
+  `npm view @sneat/extension-calendarius-ui@0.24.3 peerDependencies` and `pnpm why`:
+  `-ui@0.24.3` peer-depends on `@sneat/extension-calendarius-contract ^0.27.0`,
+  `@sneat/extension-contactus-contract 0.12.2`, `@sneat/extension-contactus-ui
+  0.14.0` and Angular `>=22 <23` — every one already satisfied by this repo's pins —
+  and every `@sneat/*` package resolved to exactly one copy after installing both
+  packages, confirmed against the real production bundle (a real Chromium
+  `prod-smoke.spec.ts` run: no `NG0201`, no `NG0xxx`, on the routes calendarius'
+  `CalendarComponent` and its `new-happening`/`happening/:happeningID` pages serve).
+  The routed `CalendarPageComponent` (day/week/recurrings/singles tabs, its own
+  header, its own "new happening" toolbar button) is NOT reused — `WeeklySchedulePageComponent`
+  mounts the SAME component sneat.app's `CalendarPageComponent` mounts for
+  its week view (bare `CalendarComponent`, selector `sneat-calendar`, bound to
+  `tab="week"`) inside its own school-branded shell, matching the "Data location" /
+  "Read services to mirror" rows above exactly, just reading them through the
+  published `CalendariusSpaceService` rather than a hand-rolled parallel reader.
 - **Read services to reuse the shape of** — calendarius' own
   `CalendariusSpaceService` (`calendarius-space.service.ts`) already reads the module
   document and carries `recurringHappenings` with prices and participants; it is the
@@ -293,10 +304,12 @@ owner of either.
   happening — which would be honest but useless. Creating means adding calendarius
   write calls, which is within the convention (writes go through the API) but expands
   the task. The plan assumes create-and-read, and flags it for review.
-- **Reuse calendarius' week component, or build a small read-only grid?** Reuse buys
-  a mature component at the cost of two new package dependencies on a bundle that
-  already has an NG0201 duplicate-instance history and a prod-smoke gate protecting
-  it.
+- **Reuse calendarius' week component, or build a small read-only grid?** —
+  **Closed the other way, plan task 10.** Reuse: `CalendarComponent`
+  (`@sneat/extension-calendarius-ui`). The two new package dependencies' peer
+  requirements are already satisfied by this repo's own pins, and a real Chromium
+  prod-smoke run against the built bundle found no NG0201 / duplicate-instance
+  regression. See the "Grid component" row above.
 
 ---
 *This document follows the https://specscore.md/feature-specification*
