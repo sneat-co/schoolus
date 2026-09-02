@@ -806,6 +806,6 @@ WebKit could not run in this sandbox (missing system libraries); the repo's
 own CI runs all configured engines. `specscore spec lint`: 0 violations.
 
 Evidence: PR #25, PR #24, PR #23, this change (Groups phase B, wb worktree
-`groups-phase-b`), PR #TBD (Task 10, wb worktree `schoolus-task-10`)
+`groups-phase-b`), PR #39 (Task 10, wb worktree `schoolus-task-10`)
 
 *This document follows the https://specscore.md/plan-specification*
