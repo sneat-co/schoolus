@@ -88,7 +88,9 @@ learns a window exists, and re-claim idempotence needs a key that is not
 `GetUserSpaceInfoByID` (Task 9). Those are not conveniences; they are the price already
 paid.
 
-**Then the two ways a window starts** (Tasks 9–12). Path A is the invite claim. Path B is
+**Then the two ways a window starts** (Tasks 9–12, with Path A's parent half at 33). Task 9
+is the **mint** and is relation-agnostic on purpose — everything downstream that creates a
+Window goes through it, including Task 16's proof. Path A's parent case is Task 33. Path B is
 contact linking — the founder was explicit that it *"should not involve codes"*. Task 11
 is separated from Task 10 deliberately: it is the merge-blocking finding of the review's
 third pass, and separating it turns *"policy may pre-authorise admitting new people, never
@@ -122,14 +124,20 @@ that never removed them would ship six permanently-stubbed surfaces to real user
 
 **A note on numbering, following this repo's own precedent** (see
 `music-language-school-v1`'s note on Tasks 13–15). Task ids run `1..N` in document order,
-so the three tasks added in fix round 1 — **31** (correct the stale room-hire text),
-**32** (un-stub and prove the anchor) — are numbered last and are **not** sequenced last.
-Task 31 runs **before Task 21**, which depends on it. Task 32 runs after Task 27. Likewise,
-several tasks now carry **forward** `Depends-On` edges to Task 17: the `parent`/`guardian`
-relation genuinely arrives late — the design's delivery step 5 orders it after step 4's
-`self` consumer — and every task whose AC has a **child subject and an adult holder**
-(9, 10, 11, 19, 21, and 12/20/22/23 transitively) must sit downstream of it or its AC
-cannot pass. The graph is the sequencing; the numbers are the file's.
+so the tasks added after the first draft — **31** (correct the stale room-hire text),
+**32** (un-stub and prove the anchor) and **33** (Path A's parent half) — are numbered last
+and are **not** sequenced last. Task 31 runs **before Task 21**, which depends on it. Task
+33 runs after Task 17. Task 32 runs after Task 27.
+
+Likewise, several tasks carry **forward** `Depends-On` edges to Task 17: the
+`parent`/`guardian` relation genuinely arrives late — the design's delivery step 5 orders it
+after step 4's `self` consumer — and every task whose AC has a **child subject and an adult
+holder** (10, 11, 19, 21, 33, and 12/22/23 transitively) must sit downstream of it or its AC
+cannot pass. **Task 9 is deliberately not among them**, and that exception is load-bearing:
+it is the *mint*, it is relation-agnostic, and putting it downstream of 17 produced a
+deadlock no cycle check could see — Task 16 must prove the mechanism end to end, that needs
+a minted Window, and 16 gates 17. Task 33 carries the parent half instead. The graph is the
+sequencing; the numbers are the file's.
 
 Three things are deliberately **absent** from the ordering. There is no Firestore
 **rules** task — Section D shows why v1 needs no rules change against the rules as
@@ -172,7 +180,7 @@ rather than quietly applied.
 
 | Not in v1 | Why |
 |---|---|
-| **Money, in every form** | No wallet, no settlement, no ledger, no `paymentus` rail, no charge and no refund. The `billing` scope value exists in the vocabulary and the authority port denies it, because there is no fee store to read. `Prices` and `WithSlotPricing` cross the projection as **display data** only — that is the family-budget bridge's raw material, not a transaction. **The fleet's 100%-coverage money gate therefore does not apply to any task in this plan**, and this row exists so a reviewer does not have to infer that. |
+| **Money, in every form** | No wallet, no settlement, no ledger, no `paymentus` rail, no charge and no refund. The `billing` scope value exists in the vocabulary and the authority port denies it, because there is no fee store to read. **No money-shaped field crosses the projection either**: `Prices` and `WithSlotPricing` are out of the v1 allow-list and arrive with bridge 3 (Task 14's own reasoning — they are the family budget's raw material, and bridge 3 is not in v1). **The fleet's 100%-coverage money gate therefore does not apply to any task in this plan**, and this row exists so a reviewer does not have to infer that. |
 | **`billing` and `documents` endpoints** | Nothing stores a fee or a document anywhere in the slice School Portal composes. Writing the endpoints would be writing fixtures. The scope values stay in the closed set so the vocabulary does not have to change later; the surfaces say "not available yet". |
 | **`REQ:teacher-scope`** | Waived, not satisfied, and the waiver is now explicit. A teacher is staff, staff are in `spaces/{S}.userIDs`, and G1 grants them the whole subtree. An authority port constrains a server endpoint; it cannot constrain Firestore. Satisfying it is a separate capability with its own price. |
 | **Single (non-recurring) happenings** | `CalendariusSpaceDbo` has no `singles` map (re-verified). A trial lesson, a one-off masterclass and every room booking therefore have nowhere to land on a family calendar. This structurally excludes the rooms-rental requirement from the projector. Platform Open Question 4. |
@@ -635,17 +643,25 @@ what lets it consume a one-use proof inside `tx` without violating read-before-w
 > owns its own facade instance and that the core route's authorizer is still
 > `SpaceLinkOwnerAuthorizer`.
 
-### Task 9: `sneat-core-modules` — Path A: a claim mints a Window, and re-claim idempotence
+### Task 9: `sneat-core-modules` — the mint: a claim creates a Window, idempotently (`self`)
 
 **Id:** task-9
-**Verifies:** schoolus/family-window#ac:claiming-a-parent-invite-grants-no-space-read
-**Depends-On:** 3, 8, 17
+**Verifies:** schoolus/family-window#ac:two-guardians-can-hold-one-student
+**Depends-On:** 3, 8
 **Status:** planning
 **Size:** M
 
-The host-initiated path: the school invites, the parent claims, the Window is created —
-with the parent's uid still absent from `spaces/{S}.userIDs` and the school's id still
-absent from `users/{uid}.spaceIDs`.
+**The minting machinery, and it is relation-agnostic.** An earlier revision of this plan
+folded this together with the parent-invite half and then made the whole thing depend on
+Task 17, which produced a substantive deadlock the tools could not see: Task 16 must prove
+the mechanism end to end, that needs a Window, **the only two things in this plan that
+create one are Tasks 9 and 10**, and both sat downstream of the relation task that Task 16
+itself gates. The graph stayed acyclic while the work could not start. Splitting the mint
+out is the fix — see Task 33 for the parent half.
+
+The host-initiated claim creates the Window with the claimant's uid still absent from
+`spaces/{S}.userIDs` and the host's id still absent from `users/{uid}.spaceIDs`. `self`
+relation only at this stage, which is all Task 16's consumer needs.
 
 The wire role stays **`customer`**. It is already in both `OrdinaryGrantableRoles` and
 `nonSpaceMemberRoles`, and the grant policy fails closed, so any other string is refused
@@ -657,12 +673,14 @@ claim never writes. The code comment there already names the replacement — the
 `accepted` status plus per-write idempotence — and this task must make that true for the
 Window mint as well, so a double-claimed invite yields one window and not two. The
 deterministic `windowID` from Task 3 does half of it; assert the other half with a
-re-claim test.
+re-claim test. That same determinism is why several holders on one subject **upsert rather
+than collide**, which is this task's AC.
 
-Path A is also where the projection target must be **chosen rather than derived** (Task 19
-builds the surface); this task must refuse to create a window with an unset `homeSpaceID`
-rather than silently defaulting to `GetFamilySpaceID`, which returns the *first* family
-Space and is wrong for a separated parent or a grandparent.
+The projection target must be **chosen rather than derived**: refuse to create a window
+with an unset `homeSpaceID` rather than silently defaulting to `GetFamilySpaceID` — which
+delegates to `GetFirstSpaceBriefBySpaceType` (`userus/dbo4userus/user_dbo.go:118`, `:157`),
+iterating a Go map, so it is not even deterministic across runs. Task 19 builds the surface
+that asks; this task refuses to guess.
 
 ### Task 10: `sneat-core-modules` + `contactus` — Path B: the two-sided contact-link chain
 
@@ -933,12 +951,16 @@ produces exactly the orphans this task exists to prevent.
 
 **Id:** task-16
 **Verifies:** schoolus/family-window#ac:enrolment-appears-on-the-family-calendar
-**Depends-On:** 15
+**Depends-On:** 6, 9, 15
 **Status:** blocked
 **Size:** M
 
 One `self`-relation consumer, end to end, before the mechanism is pointed at a minor's
-data. A community centre projecting "Tuesday pottery" — a **recurring activity** —
+data. **The `Depends-On` line is what makes "end to end" true rather than aspirational**:
+Task 6 puts the mirror upstream so this consumer can exercise it, and Task 9 puts the
+**mint** upstream — without it this task would have to prove a mechanism using a Window
+that nothing in the plan can create. An earlier revision depended on Task 15 alone, whose
+ancestor set contains neither. A community centre projecting "Tuesday pottery" — a **recurring activity** —
 exercises the record, the port, the index, the mirror, the projector, the privacy floor and
 the lifecycle at the smallest blast radius there is: holder and subject are one contact, no
 relation edge to resolve, no child involved.
@@ -1070,7 +1092,7 @@ Requirements that are easy to skip and are the point:
 
 **Id:** task-20
 **Verifies:** schoolus/family-window#ac:pending-enrolment-does-not-project
-**Depends-On:** 14, 19
+**Depends-On:** 14
 **Status:** planning
 **Size:** S
 
@@ -1461,11 +1483,11 @@ Spec truth, and it is real work rather than bookkeeping:
   `spec/features/school-portal/roles-permissions/README.md:63` and only *referenced* from
   here (`spec/README.md:46`, `spec/decisions/0001-…`). A waiver recorded only in a
   consumer's plan is a waiver the owning Feature never learns about.
-- **Resolve the cross-reference with
-  [room-hire-and-enrolment-policy](../features/schoolus/room-hire-and-enrolment-policy/README.md)**
-  — see Open Question 2. Whichever way it goes, one of the two Features is currently
-  stating something the other contradicts, and that is not a documentation problem for
-  long.
+- **Confirm Task 31's room-hire edit actually landed**, and nothing since has reintroduced
+  the stale claim. That edit is **Task 31's**, not this task's, and there is nothing to
+  adjudicate: OQ6 is ratified, `REQ:family-initiated-enrollment` is current. An earlier
+  revision listed it here as an open cross-reference to "resolve … whichever way it goes",
+  which duplicated Task 31 and reintroduced exactly the equivocation the fix removed.
 
 ### Task 31: `schoolus` — correct the room-hire Feature's stale caller→subject claim
 
@@ -1534,6 +1556,33 @@ calendar, attributed to the school, carrying its source back-ref.
 
 Task 29's anonymous smoke walk cannot substitute. It proves a route resolves without an
 `NG0xxx`; it is equally green whether the surface is live or stubbed.
+
+### Task 33: `sneat-core-modules` — Path A's parent half: an invited parent claims
+
+**Id:** task-33
+**Verifies:** schoolus/family-window#ac:claiming-a-parent-invite-grants-no-space-read
+**Depends-On:** 9, 17
+**Status:** planning
+**Size:** S
+
+The relation-bearing half of Path A, split from Task 9 so that the **mint** can sit
+upstream of Task 16 while the **parent** case sits downstream of Task 17, where its AC can
+actually pass. Task 9 built the machinery and proved it for `self`; this task points it at
+a `parent`/`guardian` subject.
+
+Small, because Task 9 did the hard part. What is left is specific to the relation: the
+school invites a parent, they claim, and the Window is created over **their child** — with
+the parent's uid still absent from `spaces/{S}.userIDs` and the school's id still absent
+from `users/{uid}.spaceIDs`. That pair is the AC, and it is the invariant every other task
+in this plan rests on, so assert it here directly rather than by inheritance from Task 9's
+`self` test: a `self` claim and a `parent` claim take different branches through the
+relation resolution added in Task 17, and only one of them was covered before.
+
+Also here, because it first bites on this path and not on `self`: a claim over a subject
+carrying the `restricted` lock must reach Task 12's informed-approval flow **ahead of any
+policy check**, and a claim over an adult subject who has claimed their own account
+requires that subject's consent as well as the school's (Task 17). Neither applies when
+holder and subject are the same person.
 
 ## Deferred AC Coverage
 
