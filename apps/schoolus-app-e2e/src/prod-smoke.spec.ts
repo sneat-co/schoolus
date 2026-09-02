@@ -19,6 +19,12 @@ import { expect, test } from '@playwright/test';
 
 // Every route a visitor can land on. Auth-gated pages redirect to /login —
 // that is an expected path too, and it must render without errors.
+// NOTE ON WHAT THIS PROVES. The walk is ANONYMOUS. For a guarded route it
+// proves the route resolves and redirects to /login without an NG0xxx — not
+// that the surface works. That is still the highest-value gate this repo has,
+// because the failure it catches (a duplicated @sneat/ui instance) lives only
+// in the built artifact. An authenticated, seeded journey is a separate,
+// larger piece of work (plan task 15).
 const ROUTES = [
   '/',
   '/login',
@@ -27,8 +33,22 @@ const ROUTES = [
   '/register/plan',
   '/register/welcome',
   '/register/return',
-  '/space/company/probe-school-id',
   '/my',
+  // The invite landing is UNGUARDED — an invitee sees the preview before
+  // signing in — so this one renders for real rather than redirecting.
+  '/join/company',
+  // Space-scoped surfaces. A school is a `company` Space.
+  '/space/company/probe-school-id',
+  '/space/company/probe-school-id/teachers',
+  '/space/company/probe-school-id/students',
+  '/space/company/probe-school-id/parents',
+  '/space/company/probe-school-id/groups',
+  '/space/company/probe-school-id/schedule',
+  '/space/company/probe-school-id/new-person/student',
+  '/space/company/probe-school-id/new-person/parent',
+  '/space/company/probe-school-id/new-person/teacher',
+  '/space/company/probe-school-id/contact/probe-contact-id',
+  '/space/company/probe-school-id/invite/teacher',
 ];
 
 // Angular runtime errors (NG0201 no-provider, NG04002 no-route, ...). Network

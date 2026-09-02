@@ -29,12 +29,19 @@ import { SpaceServiceModule } from '@sneat/space-services';
 import { zipMapBriefsWithIDs } from '@sneat/space-models';
 import { ClassName } from '@sneat/ui';
 import { takeUntil } from 'rxjs/operators';
+import { schoolMenuItems } from '../school-menu-items';
 
 // schoolus-specific side menu rendered in the space "menu" outlet. Unlike the
 // generic @sneat SpaceMenuComponent (which hardcodes every sneat-app extension —
 // Assets, Budget, Calendar, Contacts, Debts, …, none of which exist in
-// schoolus-app), this shows only a space selector (to switch spaces, like
-// sneat-app) and the School Portal home link for the selected space.
+// schoolus-app), this shows a space selector (to switch spaces, like sneat-app)
+// and the school's five sections: Teachers, Students, Parents, Groups,
+// Schedule — the same array the overview page's menu card renders, so the two
+// cannot drift apart.
+//
+// Deliberately no child-space variant: sneat-club's menu drops "Teams" inside a
+// team because a club's team is a child SPACE. A school Group is not a Space
+// (decision 0002), so there is nothing here to branch on.
 @Component({
   selector: 'schoolus-space-menu',
   templateUrl: './schoolus-space-menu.component.html',
@@ -58,6 +65,7 @@ import { takeUntil } from 'rxjs/operators';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SchoolusSpaceMenuComponent extends SpaceBaseComponent {
+  protected readonly menuItems = schoolMenuItems;
   protected readonly $spaces = signal<
     readonly IIdAndBrief<IUserSpaceBrief>[] | undefined
   >(undefined);

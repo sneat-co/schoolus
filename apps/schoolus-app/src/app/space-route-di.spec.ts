@@ -6,7 +6,9 @@ import { getStandardSneatProviders, provideAppInfo, provideRolesByType } from '@
 import { authRoutes } from '@sneat/auth-ui';
 import { SneatUserService } from '@sneat/auth-core';
 import { SneatApp } from '@sneat/core';
+import { provideContactus } from '@sneat/extension-contactus';
 import { provideSchoolus } from '@sneat/extension-schoolus';
+import { RandomIdService } from '@sneat/random';
 import { BehaviorSubject } from 'rxjs';
 import { schoolusAppEnvironmentConfig } from '../environments/environment';
 import { appRoutes } from './app.routes';
@@ -35,6 +37,8 @@ describe('space route DI', () => {
         // Mirrors main.ts exactly — the point is to construct the space route
         // under the SAME providers production bootstraps with.
         ...getStandardSneatProviders(schoolusAppEnvironmentConfig),
+        ...provideContactus(),
+        RandomIdService,
         ...provideSchoolus(),
         provideAppInfo({ appId: 'schoolus' as SneatApp, appTitle: 'Schoolus.app' }),
         provideRouter([...appRoutes, ...authRoutes]),

@@ -1,7 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { SneatApiService } from '@sneat/api';
 import { IRecord } from '@sneat/data';
-import { ISpaceContext } from '@sneat/space-models';
 import { Observable } from 'rxjs';
 import {
   IAttendanceRecordDbo,
@@ -13,7 +12,6 @@ import {
   IRecordGradeRequest,
   ISchoolClassContext,
   ISchoolusService,
-  ITimetableEntry,
   schoolusExtPath,
 } from '@sneat/extension-schoolus-contract';
 
@@ -21,8 +19,22 @@ import {
 // contract. It is a thin orchestrator that forwards each command to the
 // schoolus backend via SneatApiService and returns the typed response.
 // It is bound to the SCHOOLUS_SERVICE token by provideSchoolus().
+//
+// `Omit<…, 'getTimetable'>`: getTimetable() called
+// `GET /v0/schoolus/timetable`, a route `api4schoolus/routes.go` has never
+// registered — it 404s in production and always has. It is DELETED rather than
+// stubbed: an extension backend is never mocked, and the schedule surface reads
+// Calendarius instead (school-schedule#REQ:remove-dead-timetable).
+//
+// The member still stands in the PUBLISHED contract, so dropping it from the
+// interface here is what removes it from the consumed surface. Removing it from
+// the contract itself needs a `@sneat/extension-schoolus-contract` release,
+// which lives in another repo; until that lands this Omit is the honest
+// spelling of "this app does not implement that, on purpose".
 @Injectable()
-export class SchoolusService implements ISchoolusService {
+export class SchoolusService
+  implements Omit<ISchoolusService, 'getTimetable'>
+{
   private readonly sneatApiService = inject(SneatApiService);
 
   public createClass(
@@ -49,15 +61,6 @@ export class SchoolusService implements ISchoolusService {
     return this.sneatApiService.post<IRecord<IAttendanceRecordDbo>>(
       `${schoolusExtPath}/mark_attendance`,
       request,
-    );
-  }
-
-  public getTimetable(
-    space: ISpaceContext,
-    classID: string,
-  ): Observable<ITimetableEntry[]> {
-    return this.sneatApiService.get<ITimetableEntry[]>(
-      `${schoolusExtPath}/timetable?space=${space.id}&classID=${classID}`,
     );
   }
 

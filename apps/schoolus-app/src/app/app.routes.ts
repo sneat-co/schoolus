@@ -22,6 +22,20 @@ export const appRoutes: Route[] = [
       import('./space/schoolus-space.routes').then((m) => m.schoolusSpaceRoutes),
   },
   {
+    // The landing for invite links: /join/company?id=<inviteID>#pin=<pin>.
+    //
+    // A school is a `company` Space, so the segment is `company` — porting
+    // sneat-club's /join/team verbatim would mint links nobody can land on.
+    //
+    // Unguarded on purpose: the invitee sees the invite preview BEFORE signing
+    // in. The page itself is the shared, product-neutral one from contactus.
+    path: 'join/:spaceType',
+    loadComponent: () =>
+      import('@sneat/extension-contactus-ui').then(
+        (m) => m.JoinSpacePageComponent,
+      ),
+  },
+  {
     // Register a school — the unified space-registration wizard
     // (sneat-specs decision 0006): form first, sign-in at the commit point
     // with the visitor's data still on screen, then plan, then onboarding.

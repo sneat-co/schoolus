@@ -1,0 +1,73 @@
+<ion-header>
+  <ion-toolbar color="light">
+    <ion-buttons slot="start">
+      <ion-back-button [text]="null" [defaultHref]="$defaultBackUrl()" />
+    </ion-buttons>
+    <ion-title
+      >👤 {{ $title() }}
+      @if ($space().brief?.title) {
+        &#64; {{ $space().brief?.title }}
+      }
+    </ion-title>
+    <ion-buttons slot="end">
+      <ion-menu-button menu="mainMenu" />
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-card class="last-child-no-border">
+    @if ($error(); as error) {
+      <ion-item lines="none">
+        <ion-text color="danger" role="alert">{{ error }}</ion-text>
+      </ion-item>
+    }
+    @if ($contact() === undefined) {
+      <ion-item lines="none">
+        <ion-skeleton-text [animated]="true" style="width: 60%" />
+      </ion-item>
+    } @else if ($contact() === null) {
+      <ion-item lines="none">
+        <ion-label class="ion-text-wrap">
+          <h2>Not listed here</h2>
+          <p>This person is no longer one of the school's contacts.</p>
+        </ion-label>
+      </ion-item>
+    } @else {
+      <ion-item lines="full">
+        <ion-label class="ion-text-wrap">
+          <h2>{{ $title() }}</h2>
+          @if ($roles().length) {
+            <p>
+              @for (role of $roles(); track role) {
+                <ion-badge color="light" style="margin-right: 0.25rem">{{
+                  role
+                }}</ion-badge>
+              }
+            </p>
+          }
+        </ion-label>
+        @if ($notJoined()) {
+          <ion-badge slot="end" color="medium">not joined yet</ion-badge>
+        } @else if ($isStaff() && $contact()?.brief?.userID) {
+          <ion-badge slot="end" color="success">joined</ion-badge>
+        }
+      </ion-item>
+
+      @if ($notJoined()) {
+        <!-- Staff only. The link is get-or-REUSE, so sending it again over a
+             different channel does not invalidate the first one. -->
+        <ion-item lines="none">
+          <ion-button
+            (click)="copyInviteLink()"
+            [disabled]="$busy()"
+            size="default"
+          >
+            <ion-icon name="copy-outline" slot="start" />
+            {{ $copied() ? 'Invite link copied!' : 'Copy invite link' }}
+          </ion-button>
+        </ion-item>
+      }
+    }
+  </ion-card>
+</ion-content>

@@ -1,0 +1,59 @@
+<ion-header>
+  <ion-toolbar color="light">
+    <ion-buttons slot="start">
+      <ion-back-button [text]="null" [defaultHref]="$listUrl()" />
+    </ion-buttons>
+    <ion-title
+      >{{ $label().emoji }} Add {{ $label().title }}
+      @if ($space().brief?.title) {
+        &#64; {{ $space().brief?.title }}
+      }
+    </ion-title>
+    <ion-buttons slot="end">
+      <ion-menu-button menu="mainMenu" />
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-card class="last-child-no-border">
+    <ion-item>
+      <ion-input
+        label="First name"
+        labelPlacement="floating"
+        placeholder="e.g. Pat"
+        autocomplete="given-name"
+        [(ngModel)]="firstName"
+        [disabled]="$creating()"
+        (keyup.enter)="create()"
+      />
+    </ion-item>
+    <ion-item>
+      <ion-input
+        label="Last name (optional)"
+        labelPlacement="floating"
+        autocomplete="family-name"
+        [(ngModel)]="lastName"
+        [disabled]="$creating()"
+        (keyup.enter)="create()"
+      />
+    </ion-item>
+    <ion-item lines="none">
+      <ion-note>{{ $label().hint }}</ion-note>
+    </ion-item>
+    @if ($error(); as error) {
+      <ion-item lines="none">
+        <ion-text color="danger" role="alert">{{ error }}</ion-text>
+      </ion-item>
+    }
+    <ion-item lines="none">
+      <ion-button
+        (click)="create()"
+        [disabled]="!firstName.trim() || $creating()"
+        size="default"
+      >
+        {{ $creating() ? 'Adding…' : 'Add ' + $label().title }}
+      </ion-button>
+    </ion-item>
+  </ion-card>
+</ion-content>
