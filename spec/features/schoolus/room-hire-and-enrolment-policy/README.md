@@ -74,8 +74,13 @@ to that model rather than satisfied locally.
 #### REQ: admin-sets-enrolment-policy
 
 A school administrator MUST be able to set, per class or course and per room:
-whether a request is **confirmed on submit** or **needs approval**, and an
-eligibility limit list drawn from the platform constraint vocabulary. The school
+whether a request is **confirmed on submit** or **needs approval**; whether it
+requires **no payment, a deposit, or payment in advance** (the two axes are
+independent, and all six combinations are legal); and an eligibility limit list
+drawn from the platform constraint vocabulary. Each MUST be settable per **room,
+per class and per session** — the platform's asset / happening / slot levels
+(founder ratification, 2026-09-02) — with an unset value inheriting and an
+explicitly empty one overriding. The school
 surface MUST offer at minimum `age-min`, `age-max`, `gender` and
 `contact-group` (the school's own groups, per
 [school-groups](../school-groups/README.md)). The two-way *immediately bookable
@@ -160,9 +165,10 @@ member of the school Space.
 ### AC: hirer-is-not-a-school-member (verifies REQ:hire-is-the-same-surface)
 
 **Scenario:** renting a hall does not open the school
+*(Deliberately a negative. Whether a hirer sees a confirmation of their **own** booking is a scoped read of the school's Space by a non-member — the Window model's subject matter, not this Feature's. An earlier wording asserted it, quietly coupling this Feature to the capability it claims independence from.)*
 **Given** an outside hirer who has booked a room
 **When** their access is examined
-**Then** they are not in the school Space's membership and can see nothing of the school beyond their own booking.
+**Then** they are not in the school Space's membership, and nothing about the school's timetable, roll or other bookings is readable by them.
 
 ## Architecture & Dependencies
 
@@ -198,9 +204,14 @@ member of the school Space.
 ## Not Doing
 
 - **Any backend code in this repo.** Design only, and the mechanism is not ours.
-- **Deciding who may enrol without being a school-Space member.** That is the
-  platform's open question (backstage FD4) and it gates every public surface
-  here. Until it is answered, enrolments are entered by staff.
+- **Deciding how a non-member's right to act for a subject is established.**
+  Backstage FD4 is now **ratified in shape** — reservability is per-asset /
+  per-happening / per-slot configuration, not a route property — but the
+  caller→subject link is still open, because `guardian` is not a contactus role.
+  Until it is answered, enrolments here are entered by staff. That is now true
+  for **every** consumer, not just schools: the 2026-09-02 OQ9 ratification made
+  a club's guardians window holders too, so no product has a near-term path for a
+  guardian to enrol their own child.
 - **Taking money for a room hire.** A deposit is modelled as a *condition* on
   confirmation, satisfiable by an administrator marking it received; charging
   runs over the shared payment rail later.
@@ -214,6 +225,9 @@ member of the school Space.
 - **Does `schoolus` grow a hirer-facing public surface, or do a school's
   lettings run through NoticeBoard.cc as a second Space?** The mechanism is
   identical either way; the funnel consequences are not. Backstage FD6.
+- **When both approval and payment are required, which comes first?** Backstage
+  FD7. A term fee taken before a head of department has agreed a place turns
+  every decline into a refund.
 - **How does a single-gender class treat `nonbinary`, `other`, `undisclosed` and
   `unknown`?** Backstage FD1. A school is the consumer most likely to be asked
   this question by a family, and least able to answer it from engineering.
