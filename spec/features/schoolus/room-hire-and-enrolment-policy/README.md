@@ -225,9 +225,13 @@ member of the school Space.
 - **Does `schoolus` grow a hirer-facing public surface, or do a school's
   lettings run through NoticeBoard.cc as a second Space?** The mechanism is
   identical either way; the funnel consequences are not. Backstage FD6.
-- **When both approval and payment are required, which comes first?** Backstage
-  FD7. A term fee taken before a head of department has agreed a place turns
-  every decline into a refund.
+- **Should a school ever choose `charge-then-approve`?** Backstage FD7 is
+  **ratified as configurable** per room / class / session, defaulting to
+  `approve-then-charge`. The default is almost certainly right for a school: a
+  term fee taken before a head of department has agreed a place turns every
+  decline — and every unanswered request — into a mandatory refund. The open
+  question is whether the school surface offers the choice at all, or quietly
+  keeps the default.
 - **How does a single-gender class treat `nonbinary`, `other`, `undisclosed` and
   `unknown`?** Backstage FD1. A school is the consumer most likely to be asked
   this question by a family, and least able to answer it from engineering.
