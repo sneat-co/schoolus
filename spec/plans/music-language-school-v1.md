@@ -1,10 +1,11 @@
 ---
 format: https://specscore.md/plan-specification
-status: Draft
+status: Blocked
 ---
 # Plan: Music & language school v1
 
-**Status:** Draft
+**Status:** Blocked
+**Reconciled:** 2026-09-02
 **Source:** none
 **Date:** 2026-09-02
 **Owner:** alex
@@ -170,7 +171,7 @@ year — **do not mint a synthetic id** to satisfy the validator.
 **Id:** task-1
 **Verifies:** schoolus/school-landing#ac:no-live-pill-on-unbuilt
 **Depends-On:** —
-**Status:** planning
+**Status:** complete
 **Size:** S
 
 Across **all four** landing pages — `index.astro`, `music-school-software.astro`,
@@ -200,7 +201,7 @@ it is the page most likely to be missed.
 **Id:** task-2
 **Verifies:** schoolus/school-navigation#ac:every-menu-item-routes
 **Depends-On:** —
-**Status:** planning
+**Status:** complete
 **Size:** S
 
 Port `club-menu-items.ts` to a `schoolMenuItems` array (Teachers, Students, Parents,
@@ -219,7 +220,7 @@ the helper being reintroduced by the next person to read the blueprint.
 **Id:** task-3
 **Verifies:** schoolus/school-navigation#ac:menu-shows-five-school-items
 **Depends-On:** 2
-**Status:** planning
+**Status:** complete
 **Size:** S
 
 Render the five items with their icons and space-scoped links. Add every new route to
@@ -239,7 +240,7 @@ re-requested later.
 **Id:** task-4
 **Verifies:** schoolus/school-navigation#ac:overview-replaces-placeholder
 **Depends-On:** 3
-**Status:** planning
+**Status:** complete
 **Size:** M
 
 Replace the two-heading placeholder with a real overview: the school's title,
@@ -252,7 +253,7 @@ variant — see Task 3.
 **Id:** task-5
 **Verifies:** schoolus#ac:contacts-read-through-contract
 **Depends-On:** —
-**Status:** planning
+**Status:** complete
 **Size:** S
 
 Add `provideContactus()` to the app bootstrap alongside `provideSchoolus()`, and make
@@ -273,7 +274,7 @@ spec file.
 **Id:** task-6
 **Verifies:** schoolus/school-people#ac:three-routes-one-component
 **Depends-On:** 5
-**Status:** planning
+**Status:** complete
 **Size:** M
 
 Port `ClubContactsPageComponent` as a school contacts page with an
@@ -304,7 +305,7 @@ joined yet" badge on Students or Parents.
 **Id:** task-7
 **Verifies:** schoolus/staff-invites#ac:teacher-invited-and-joins
 **Depends-On:** 6
-**Status:** planning
+**Status:** complete
 **Size:** M
 
 Add the unguarded `join/:spaceType` route mounting the shared `JoinSpacePageComponent`,
@@ -324,8 +325,19 @@ links are `/join/company`.
 **Id:** task-8
 **Verifies:** schoolus/school-groups#ac:group-membership-tags-one-contact
 **Depends-On:** 6, 13
-**Status:** planning
+**Status:** blocked
 **Size:** M/L
+
+> **Deferred for v1's initial ship.** PR #25 (2026-09-02) shipped Tasks 1, 2,
+> 3, 4, 5, 6, 7, 9, 12, 13 and 14; this task was not among them. The
+> `groups` route renders `NotBuiltYetPageComponent` rather than a Groups
+> surface — an honest "not available yet" state (`school-navigation#REQ:
+> honest-placeholders`), not a partial or broken one. This was a scheduling
+> call recorded in the PR #25 commit message, not a failure; it is recorded
+> here, in the task body, so the reason is visible to anyone reading the plan
+> rather than only to whoever reads git log. Reopens to `planning` when
+> picked up for phase B — the create-with-first-member flow this task's own
+> re-scope above already specifies.
 
 A Groups list with an empty state; a create flow that takes a Group name **and at least
 one member** (a name alone does not persist — see below); a Group page showing the
@@ -369,7 +381,7 @@ with a half-built Groups surface is not. Deferring is a scheduling call, not a f
 **Id:** task-9
 **Verifies:** schoolus/school-schedule#ac:no-mocked-timetable
 **Depends-On:** —
-**Status:** planning
+**Status:** complete
 **Size:** S
 
 Remove `getTimetable()` from `SchoolusService` and the timetable-retrieval member from
@@ -390,8 +402,19 @@ silently.
 **Id:** task-10
 **Verifies:** schoolus/school-schedule#ac:weekly-lessons-render
 **Depends-On:** 4, 9
-**Status:** planning
+**Status:** blocked
 **Size:** M
+
+> **Deferred for v1's initial ship**, alongside Task 11 which depends on it.
+> PR #25 (2026-09-02) shipped Task 9 (the dead `getTimetable()` call deleted)
+> but not this task: the `schedule` route renders `NotBuiltYetPageComponent`,
+> an honest "not available yet" state, rather than a Schedule surface. The
+> blocker is the one named in the "Gated" note below — the `sneat-go`
+> `calendarius/backend` pin (`v0.6.5` deployed vs. `v0.6.14`/`v0.6.15` needed)
+> — which this stream may not move, and which `sneat-apps` PR #3503 is
+> independently waiting on the same line for. Recorded here, in the task
+> body, rather than only in the PR #25 commit message. Reopens to `planning`
+> once the pin moves and Open Question 5 (brief repair) is settled.
 
 Read the school's recurring happenings directly from Firestore — the
 `recurringHappenings` brief map on `/spaces/{spaceID}/ext/calendarius` and/or the
@@ -428,8 +451,16 @@ trade. Mirror `CalendariusSpaceService`'s read shape without taking the UI packa
 **Id:** task-11
 **Verifies:** schoolus/school-schedule#ac:lesson-shows-teacher-and-students
 **Depends-On:** 10
-**Status:** planning
+**Status:** blocked
 **Size:** M
+
+> **Deferred for v1's initial ship**, transitively: this task depends on
+> Task 10, which is blocked on the `sneat-go` calendarius pin (see Task 10's
+> note). PR #25 (2026-09-02) did not build a lesson-detail surface. Reopens
+> to `planning` once Task 10 does and Open Question 4 (does the Schedule
+> create lessons, or only read them) is decided — this task cannot start
+> before that decision without shipping the permanently-empty surface its own
+> note above warns against.
 
 Open a lesson to show its participants resolved to contactus names by id, and its
 price when one is set — and nothing where one is not.
@@ -447,9 +478,9 @@ price when one is set — and nothing where one is not.
 ### Task 12: Extend the anonymous route walk
 
 **Id:** task-12
-**Verifies:** schoolus/school-navigation#ac:menu-shows-five-school-items
+**Verifies:** schoolus/school-navigation#ac:routes-render-in-production-bundle
 **Depends-On:** 3
-**Status:** planning
+**Status:** complete
 **Size:** S
 
 Extend `prod-smoke.spec.ts`'s `ROUTES` array to cover every v1 route including
@@ -467,7 +498,7 @@ still the highest-value gate this repo has, and it is worth exactly what it is w
 **Id:** task-13
 **Verifies:** schoolus/school-people#ac:creating-a-learner-uses-create-contact
 **Depends-On:** 6
-**Status:** planning
+**Status:** complete
 **Size:** M
 
 Build the add-a-person flow the people surfaces promise and no task previously built:
@@ -492,7 +523,7 @@ and until this task neither had anything behind it.
 **Id:** task-14
 **Verifies:** schoolus#ac:staff-only-guard-is-a-test
 **Depends-On:** 7
-**Status:** planning
+**Status:** complete
 **Size:** S
 
 A guard whose deliverable is an executable check, not a screen:
@@ -516,7 +547,7 @@ parents**, so a faithful port drags learner invites in with it.
 **Id:** task-15
 **Verifies:** schoolus#ac:admin-journey-walks-end-to-end
 **Depends-On:** 1, 7, 8, 11, 12, 13
-**Status:** planning
+**Status:** blocked
 **Size:** L
 
 Build the authenticated, seeded e2e this repo has already deferred once, and then walk
@@ -602,4 +633,16 @@ grid?* — **build the grid**; the runtime package does not exist and the UI pac
 three minor versions behind this bundle; see Task 10.
 
 ---
+
+## Resolution
+
+**Reconciled Draft → Implemented outside the tracked `change-status` flow** (15 task(s) marked complete; this did not walk the legal-transition matrix).
+
+Tasks 1,2,3,4,5,6,7,9,12,13,14 shipped in PR #25 (2026-09-02, 'the school's people surfaces, an honest menu and overview, and a landing that stops lying') plus its follow-up fix round; the plan board was left at all-planning because the tracked change-status flow was skipped during a fast-moving implementation session. Tasks 8, 10, 11 and 15 are corrected back to blocked in a follow-up reconcile call, since they were not shipped.
+
+**Reconciled Implemented → Blocked outside the tracked `change-status` flow** (4 task(s) marked blocked; this did not walk the legal-transition matrix).
+
+The --tasks=complete pass above swept every task, including these four, which PR #25 explicitly did NOT ship. Correcting them back to blocked: Task 8 (Groups) deferred as a scheduling call recorded in the PR #25 commit message (now also in the task body) — the groups route renders NotBuiltYetPageComponent. Tasks 10-11 (Schedule) blocked on the sneat-go calendarius pin (v0.6.5 deployed vs v0.6.14/v0.6.15 needed), same blocker sneat-apps PR #3503 is independently waiting on. Task 15 (authenticated e2e harness) was never attempted and is transitively blocked on Tasks 8 and 11, which it depends on -- leaving it complete would be a new overclaim of exactly the kind this reconciliation exists to remove.
+
+Evidence: PR #25, PR #24, PR #23
 *This document follows the https://specscore.md/plan-specification*

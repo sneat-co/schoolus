@@ -1,6 +1,7 @@
 import { Route } from '@angular/router';
 import { ISchoolContactsRouteData } from './pages/contacts/school-contacts-page.component';
 import { INotBuiltYetRouteData } from './pages/not-built-yet/not-built-yet-page.component';
+import { inviteRoleGuard, newPersonRoleGuard } from './role-param.guard';
 import {
   SchoolRoleParent,
   SchoolRoleStudent,
@@ -78,8 +79,15 @@ export const schoolusRoutes: Route[] = [
     loadComponent: contactsPage,
   },
   {
+    // canActivate re-checks the URL's :role segment against the OQ7 WRITE
+    // vocabulary (teacher|student|parent) at RUNTIME. Without it,
+    // NewPersonPageComponent would write whatever string sat in the URL
+    // straight onto the created contact's roles — /new-person/pupil (the
+    // read-only synonym) or /new-person/guardian (nowhere in contactus)
+    // included. See role-param.guard.ts and its runtime navigation spec.
     path: 'new-person/:role',
     data: { title: 'Add a person' },
+    canActivate: [newPersonRoleGuard],
     loadComponent: () =>
       import('./pages/new-person/new-person-page.component').then(
         (m) => m.NewPersonPageComponent,
@@ -101,8 +109,18 @@ export const schoolusRoutes: Route[] = [
     // Only staff surfaces link here. Inviting a student or a parent would
     // append their uid to space.userIDs on claim, and the deployed Firestore
     // rules would then grant them read of every child's records in the school.
+    //
+    // That is why this route DATA declares no `inviteRole` other than
+    // `teacher` elsewhere in this table (the guard test below asserts it) —
+    // but route data only describes what the UI offers a visitor who clicks
+    // a link, and this `:role` segment is a bare URL param a visitor can set
+    // to anything. canActivate re-checks it at RUNTIME and refuses+redirects
+    // if it is not `teacher`. See role-param.guard.ts and its runtime
+    // navigation spec, which proves /invite/parent is refused, not merely
+    // undeclared.
     path: 'invite/:role',
     data: { title: 'Invite' },
+    canActivate: [inviteRoleGuard],
     loadComponent: () =>
       import('@sneat/extension-contactus-ui').then(
         (m) => m.InviteMemberPageComponent,

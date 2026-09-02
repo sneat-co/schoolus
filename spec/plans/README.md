@@ -10,7 +10,7 @@ Canonical index of all plans in this repository. Each plan is a single Markdown 
 
 | Plan | Status | Source | Date | Owner |
 |---|---|---|---|---|
-| [music-language-school-v1](music-language-school-v1.md) | Draft | none | 2026-09-02 | alex |
+| [music-language-school-v1](music-language-school-v1.md) | Blocked | none | 2026-09-02 | alex |
 
 ## Recently Closed
 

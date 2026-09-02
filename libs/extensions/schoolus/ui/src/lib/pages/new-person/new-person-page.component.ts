@@ -35,6 +35,7 @@ import { SpaceServiceModule } from '@sneat/space-services';
 import { ClassName } from '@sneat/ui';
 import { map } from 'rxjs/operators';
 import {
+  SCHOOL_WRITE_ROLES,
   SchoolRoleParent,
   SchoolRoleStudent,
   SchoolRoleTeacher,
@@ -114,9 +115,17 @@ export class NewPersonPageComponent extends SpaceBaseComponent {
   private readonly $routeRole = toSignal(
     this.route.paramMap.pipe(map((p) => p.get('role'))),
   );
-  protected readonly $role = computed(
-    () => this.$routeRole() || SchoolRoleStudent,
-  );
+  // Defense in depth alongside newPersonRoleGuard (role-param.guard.ts),
+  // which refuses navigation before this component ever mounts for a role
+  // outside SCHOOL_WRITE_ROLES. This computed exists so that IF this
+  // component is ever reached another way — the guard removed, the
+  // component reused elsewhere — the raw URL segment still cannot become
+  // the role written to create_contact; it silently falls back to the
+  // safest default instead.
+  protected readonly $role = computed(() => {
+    const raw = this.$routeRole();
+    return raw && SCHOOL_WRITE_ROLES.includes(raw) ? raw : SchoolRoleStudent;
+  });
   protected readonly $label = computed(
     () => ROLE_LABELS[this.$role()] ?? ROLE_LABELS[SchoolRoleStudent],
   );
