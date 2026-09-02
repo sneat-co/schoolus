@@ -178,11 +178,13 @@ decision at the school — and what that person may decide was **ratified on 202
   custody dispute — which refuses **every** new access request for that student until
   staff clear it, whatever the class's enrolment policy says.
 
-Because the lock gates **new** access only, School Portal MUST make clear, wherever the
-lock is offered, that it does **not** revoke access someone already holds; ending an
-existing holder's grant is the separate operation in
-`REQ:two-distinct-revocations`. Presenting it otherwise would give staff false comfort
-in precisely the situation the lock exists for.
+Setting the lock MUST also present staff with **every existing holder for that student
+and require an explicit per-person decision** — suspend this one, keep that one — each
+recorded with who decided and when. No holder may be suspended automatically, and none
+may survive silently: a holder left undecided MUST surface as an unresolved task rather
+than defaulting to kept. This is the platform's OQ13 ratification and it is what stops
+staff believing a locked student is protected while the person of concern keeps the
+access they already had.
 
 It MUST also not imply the lock is comprehensive. A parent can share their child's
 calendar — including the lessons already projected into their own family Space — from
@@ -202,8 +204,12 @@ address book.
 
 The copy MUST carry **professional fields only** — how the teacher is addressed, their
 teaching role, the classes **this child** attends, and school-provided contact channels.
-It MUST record when it was taken and MUST NOT silently change afterwards; while the
-window is active the family MAY refresh it.
+
+It MUST stay **synced while the child is enrolled with that teacher AND the teacher
+remains employed by the school**, so a teacher's new work number reaches the families
+who need it. When **either** condition ends, syncing MUST stop and the card becomes a
+plain frozen contact the family may keep or delete. The allow-list MUST be applied on
+**every** sync, not only the first copy.
 
 **The authoritative field list is the platform privacy floor (§4c) and is not restated
 here.** An earlier draft of this Feature listed six denied fields where §4c denies
@@ -213,10 +219,11 @@ five were permitted. One rule is repeated, because it is the one a reviewer must
 to check without leaving this document: the teacher's `userID` or account identity MUST
 NOT cross under any circumstances.
 
-When the teacher stops teaching this child, the link ends and refresh stops; **the copy
-remains**, because it is the family's contact by then. This is the single place School
-Portal copies person data rather than referencing it, and it is deliberate — see the
-platform document §4c.
+When the teacher stops teaching this child — **or leaves the school**, which School
+Portal MUST treat as an independent trigger — syncing stops and **the copy remains**,
+because it is the family's contact by then. This is the single place School Portal
+copies person data rather than referencing it, and it is deliberate — see the platform
+document §4c.
 
 #### REQ: two-distinct-revocations
 
@@ -331,10 +338,17 @@ grant is always a host-side operation, whichever surface offers the button.
 
 ### AC: a-restricted-student-accepts-no-new-access (verifies REQ:family-initiated-enrollment)
 
-**Scenario:** a court order stops new access, and staff are told what it does not do
+**Scenario:** a court order stops new access
 **Given** a student whose record staff have marked `restricted`, at a school whose class policy is `instant`
 **When** any new access request is made for that student — a family-initiated link, or a claim of a staff-issued invite
-**Then** every one is refused while the lock is set, regardless of policy; an existing holder's window continues to work unchanged; and the surface that offers the lock states that it does not revoke access already granted.
+**Then** every one is refused while the lock is set, regardless of policy.
+
+### AC: locking-a-student-forces-a-decision-on-each-holder (verifies REQ:family-initiated-enrollment)
+
+**Scenario:** suspend dad, keep grandma — and neither by default
+**Given** a student with two existing holders, and staff about to set the `restricted` lock
+**When** staff set it and suspend one holder while keeping the other
+**Then** both existing holders were presented for an explicit decision before the lock flow completed, the suspended holder's access stops and the kept holder's continues, each decision records who made it and when, and neither holder's disposition changed without someone choosing it; and if staff leave a holder undecided, that holder surfaces as an unresolved task rather than silently keeping access.
 
 ### AC: teacher-card-carries-professional-fields-only (verifies REQ:teacher-contact-copied-to-family)
 
@@ -343,12 +357,19 @@ grant is always a host-side operation, whichever surface offers the button.
 **When** the teacher's contact is copied into the family Space
 **Then** the family's copy carries the teacher's name, teaching role, this child's class and the school-provided contact channels; it carries no date of birth, gender, personal address, personal phone, no reference to the other two classes, and no `userID` or account identity; and it records the date it was taken.
 
-### AC: teacher-card-survives-the-window (verifies REQ:teacher-contact-copied-to-family)
+### AC: teacher-card-syncs-while-enrolled (verifies REQ:teacher-contact-copied-to-family)
 
-**Scenario:** the copy is the family's, the link is the school's
-**Given** a family holding a copied teacher card
-**When** the child stops being taught by that teacher
-**Then** the card remains in the family's contacts, it can no longer be refreshed, and it still shows the date it was taken rather than presenting stale data as current.
+**Scenario:** a teacher's new work number reaches the families who need it
+**Given** a family holding a copied teacher card, whose child is currently enrolled with that teacher and where the teacher is still employed
+**When** the school updates that teacher's work phone number
+**Then** the family's card shows the new number, and a field outside the professional allow-list added to the teacher's record at the same time does **not** appear.
+
+### AC: teacher-card-freezes-on-either-trigger (verifies REQ:teacher-contact-copied-to-family)
+
+**Scenario:** two independent endings, either sufficient
+**Given** two families each holding a card for the same teacher — one whose child stops being taught by them, one whose child is still enrolled
+**When** the first child's enrolment with that teacher ends, and separately the teacher leaves the school
+**Then** the first family's card stops syncing at the enrolment ending, the second family's card stops syncing when the teacher leaves even though that child's enrolment never changed, and in both cases the card remains in the family's contacts as an ordinary contact they may keep or delete.
 
 ### AC: holder-can-stop-the-projection (verifies REQ:two-distinct-revocations)
 
@@ -459,10 +480,12 @@ grant is always a host-side operation, whichever surface offers the button.
   contact-copied-to-family` copies a **third party's** data into Spaces that third
   party never chose, and a teacher's erasure request would have to reach every family
   that ever held a card. Legal as much as product.
-- **Is the copied teacher card a snapshot or a synced brief?** Platform Open
-  Question 10. This Feature follows the platform recommendation (snapshot + link +
-  explicit refresh); the alternative deletes the card when the window ends, which is
-  tidier but takes back something the family think of as theirs.
+*Closed by the founder ratification of 2026-09-02:* **whether the teacher card is a
+snapshot or synced** — it is **synced while enrolled and the teacher is employed, then
+frozen** (platform Open Question 10), and `REQ:teacher-contact-copied-to-family` follows
+it. **Whether a teacher may decline being copied at all remains open** (platform Open
+Question 11) and must not be inferred from the sync ruling: how the card behaves says
+nothing about whether the teacher gets a say in it existing.
 
 *Closed by the founder ratification of 2026-09-02:* **who grants the Window** — the
 previous BLOCKING question. School-grants stands, and a family-initiated *start* is
