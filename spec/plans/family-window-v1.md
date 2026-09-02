@@ -437,7 +437,7 @@ disappear behind them: the fix stops new holes, and this closes the old ones.
 **Id:** task-3
 **Verifies:** schoolus/family-window#ac:two-guardians-can-hold-one-student
 **Depends-On:** 1
-**Status:** planning
+**Status:** in_progress
 **Size:** M
 
 A new `windowus` module: `dbo4windowus`, `dal4windowus`, `const4windowus`. The record at
@@ -492,7 +492,7 @@ does.
 **Id:** task-4
 **Verifies:** schoolus/family-window#ac:parent-cannot-reach-another-family
 **Depends-On:** 3, 13
-**Status:** planning
+**Status:** in_progress
 **Size:** M
 
 `WindowsFor(hostSpaceID, callerUserID) -> []Window`, one port with four callers: the
@@ -543,12 +543,24 @@ the other way round, and never written by any actor other than `windowus`. A lis
 value — a subject projecting into several home Spaces is the shape multi-holder support
 already needs.
 
+> **Open before this task can start (found 2026-09-02 while attempting it in wave 1).**
+> *"Never written by any actor other than `windowus`"* is not achievable as stated:
+> `contactus` rebuilds the space-level brief **wholesale** from the contact record's own
+> `ContactBrief` — `update_contact.go:178`, `create_contact.go:261`,
+> `set_contact_status.go:137`, `contactusext/invitus_contributor.go:63` — so a `windows`
+> list written onto the space-module brief by field path is dropped by the next ordinary
+> contact update. That is the participant-loss shape this plan's own reuse ledger cites as
+> precedent. The field needs an answer to that (carry it on `ContactDbo` too, or make the
+> rebuild preserve it) before it is added. Note also that the field lives in
+> `sneat-ext-contracts`, hop 1 of Section F, so `sneat-core-modules` cannot consume it until
+> that tag exists — this task cannot be finished inside a core-modules-only wave.
+
 ### Task 6: `sneat-core-modules` — the home-Space mirror and the `suppressed` flag
 
 **Id:** task-6
 **Verifies:** schoolus/family-window#ac:holder-can-stop-the-projection
 **Depends-On:** 3
-**Status:** planning
+**Status:** in_progress
 **Size:** M
 
 The mirror in the holder's home Space, carrying enough to render the parent's index
@@ -614,7 +626,7 @@ surface offers the button.
 **Id:** task-8
 **Verifies:** schoolus/family-window#ac:family-asserted-link-is-not-authority
 **Depends-On:** 3
-**Status:** planning
+**Status:** in_progress
 **Size:** M
 
 The school Space ↔ family Space edge goes through `linkage`'s `SpaceLinkFacade`
@@ -648,7 +660,7 @@ what lets it consume a one-use proof inside `tx` without violating read-before-w
 **Id:** task-9
 **Verifies:** schoolus/family-window#ac:two-guardians-can-hold-one-student
 **Depends-On:** 3, 8
-**Status:** planning
+**Status:** in_progress
 **Size:** M
 
 **The minting machinery, and it is relation-agnostic.** An earlier revision of this plan
@@ -782,7 +794,7 @@ becomes indistinguishable from a completed one.
 **Id:** task-13
 **Verifies:** schoolus/family-window#ac:parent-cannot-reach-another-family
 **Depends-On:** 3
-**Status:** planning
+**Status:** complete
 **Size:** S
 
 Add the three composite entries from Section D to `firebase/firestore.indexes.json`, in a
@@ -816,6 +828,18 @@ Two more things this task must get right, both about not breaking what is alread
 
 No rules change accompanies this (Section D). If a later task discovers it needs one, that
 is a founder checkpoint, not an addendum here.
+
+> **Shipped 2026-09-02** — `sneat-firebase` PR #15, merged as `d8dd14e`; the index deploy
+> (run `33674364485`) succeeded and reports **7/7 declared indexes present**, all six
+> `fieldOverrides` untouched. The PR also adds 13 emulator rules cases for the window model
+> (57 pass, was 44), including one deliberate *success* proving a record carrying `userIDs`
+> **would** be readable by its holder.
+>
+> **READY is still unverified, and this task's own warning is why that matters.** The
+> workflow prints a state column, and it reads `UNKNOWN` for **every** declared index —
+> the four pre-existing ones included — because `firebase-tools firestore:indexes` emits no
+> `state` field at all. A real READY read needs the Firestore Admin API, which is behind the
+> same interactive `gcloud` reauth that blocks Task 2. **Check it before any reader merges.**
 
 ### Task 14: `calendarius` — the projector, with the privacy floor as executable tests
 
