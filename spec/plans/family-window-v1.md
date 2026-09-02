@@ -1494,11 +1494,20 @@ Spec truth, and it is real work rather than bookkeeping:
 **Id:** task-31
 **Verifies:** schoolus/family-window#ac:family-enrols-from-their-own-space
 **Depends-On:** —
-**Status:** planning
+**Status:** complete
 **Size:** S
 
-A small spec edit that must land **before Task 21**, because Task 21 builds the surface the
-stale text says cannot exist.
+**Done by the PR that carries backstage FD9/FD13 into the consumer docs
+(2026-09-02).** Both edits below are made, and the ratifications that arrived
+with them made the correction larger than this task anticipated: the caller→subject
+link is not merely "answered for the window path" — **FD9 and FD13 specify the
+enrolment entry itself** (pick from your own family space, or add someone new;
+the platform mints a linked school-side contact; the reservation names the
+school-side record), and a booking **never attaches** to a pupil the school
+already holds. The Feature now says so.
+
+A small spec edit that had to land **before Task 21**, because Task 21 builds the
+surface the stale text says cannot exist.
 
 An earlier revision of this plan filed this as an open question and said it "blocks Task 21
 squarely" — while leaving Task 21 `planning` with no edge to anything that resolves it, and
@@ -1527,6 +1536,18 @@ In `spec/features/schoolus/room-hire-and-enrolment-policy/README.md`:
 
 Move the Feature through `specscore feature change-status` if its status requires it; never
 hand-edit a Status line.
+
+**What the FD9/FD13 ratifications add to the tasks around this one**, recorded here so the
+next implementer does not have to re-derive it from the platform document:
+
+- **Task 33 is where the picker lives.** Path A's parent half and the booking's
+  pick-or-create step are the *same surface* reached from two directions — an invite, or a
+  booking. Building two would give a family two ways to name their own child.
+- **Task 8's authorizer and Task 9's idempotent mint are now load-bearing for enrolment,
+  not only for claims.** Re-enrolment, a second child, or a second class must **reuse** the
+  existing link rather than mint a second school-side contact.
+- **Task 17's `parent`/`guardian` relation is what the picker's "my child" case resolves
+  to.** Until it lands, the picker can only serve the self-enrolment case honestly.
 
 ### Task 32: `schoolus` — turn the honest-unavailable state off, and prove the anchor
 
