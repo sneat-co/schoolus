@@ -40,6 +40,7 @@ a platform fact and is recorded in
 | [school-schedule](school-schedule/README.md) | The weekly lesson schedule as a read-only surface over Calendarius recurring happenings, with an honest empty state. |
 | [staff-invites](staff-invites/README.md) | Inviting a teacher or administrator over the Invitus chain, reusing the shared contactus invite and join pages. |
 | [school-landing](school-landing/README.md) | Landing copy sharpened for music and language schools, and corrected so no unbuilt capability is marked "Live now". |
+| [family-window](family-window/README.md) | The parent-facing surface — a parent sees only their own child, and the child's lessons surface on the family calendar. A stub over the platform Window model; not in v1. |
 
 ## Problem
 
@@ -222,12 +223,16 @@ amend this REQ explicitly rather than quietly working around it.
 
 ## Not Doing
 
-- **Parent and student portals** — **committed, and gated on the access-model design.**
-  Not "maybe never": the family window is a decided direction, and what stands between
-  it and this repo is one piece of architecture — a read authority that can answer
-  "this parent, these children" without handing the whole Space over. v1 ships without
-  it because the deployed rules cannot express it, not because the product does not
-  want it. See
+- **Parent and student portals** — **committed, and gated on the access-model design,
+  which is now written.** Not "maybe never": the family window is a decided direction,
+  and what stood between it and this repo was one piece of architecture — a read
+  authority that can answer "this parent, these children" without handing the whole
+  Space over. That architecture is now specified as a platform capability at
+  [`backstage/WINDOW-MODEL.md`](https://github.com/sneat-co/backstage/blob/main/WINDOW-MODEL.md)
+  ([ADR 0022](https://github.com/sneat-co/backstage/blob/main/docs/decisions/0022-window-model-non-member-scoped-access-and-cross-space-projection.md)),
+  and its schoolus consumer is stubbed at [family-window](family-window/README.md).
+  v1 still ships without it — the capability is designed, not built — but the reason
+  is now sequencing rather than an unanswered question. See
   [Decision 0001](../../decisions/0001-school-people-are-contacts-not-members.md) and
   the plan's Section B.
 - **Messaging, announcements, documents and fees** — no model, no endpoint, no
