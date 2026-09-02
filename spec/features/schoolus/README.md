@@ -1,0 +1,229 @@
+---
+format: https://specscore.md/feature-specification
+status: Draft
+---
+
+# Feature: School Portal for music & language schools (schoolus)
+
+> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/sneat-co/schoolus/spec/features/schoolus?op=explore) | [Edit](https://specscore.studio/app/github.com/sneat-co/schoolus/spec/features/schoolus?op=edit) | [Ask question](https://specscore.studio/app/github.com/sneat-co/schoolus/spec/features/schoolus?op=ask) | [Request change](https://specscore.studio/app/github.com/sneat-co/schoolus/spec/features/schoolus?op=request-change) |
+**Status:** Draft
+**Date:** 2026-09-02
+**Owner:** alex
+**Source Ideas:** —
+**Supersedes:** —
+
+## Summary
+
+The v1 admin surface of School Portal for music schools and language schools.
+
+It covers the two named beachhead segments. A school is already a Sneat
+`company` Space carrying the `schoolus` module marker, registered through the live
+unified `/register` wizard. This Feature tree specifies what the *inside* of that
+Space becomes: a school overview and side menu, Teachers / Students / Parents as
+role-filtered contact lists, Groups as child Spaces, a weekly Schedule read from
+Calendarius, staff invites over Invitus, and landing copy that stops claiming what
+does not exist.
+
+Every surface here is a **port of a mechanism already running in production in
+`sneat-club`**, not a new invention. The child Features name the exact source files.
+The load-bearing scope decision — that v1 is a **staff-only** product — is forced by
+a platform fact and is recorded in
+[Decision 0001](../../decisions/0001-school-people-are-contacts-not-members.md).
+
+## Contents
+
+| Child | Description |
+|---|---|
+| [school-navigation](school-navigation/README.md) | The school overview page and the six-item side menu, ported from `club-menu-items.ts` with the route-coverage test that keeps them honest. |
+| [school-people](school-people/README.md) | Teachers, Students and Parents as ONE contacts component filtered by route `data`, over `CONTACTUS_SPACE_SERVICE`. |
+| [school-groups](school-groups/README.md) | A Group (music ensemble, language level) as a child Space of type `team`, relabelled "Group" in the UI — no new space type. |
+| [school-schedule](school-schedule/README.md) | The weekly lesson schedule as a read-only surface over Calendarius recurring happenings, with an honest empty state. |
+| [staff-invites](staff-invites/README.md) | Inviting a teacher or administrator over the Invitus chain, reusing the shared contactus invite and join pages. |
+| [school-landing](school-landing/README.md) | Landing copy sharpened for music and language schools, and corrected so no unbuilt capability is marked "Live now". |
+
+## Problem
+
+School Portal today is a registration funnel attached to an empty room. The
+`/register` wizard is live on `school-portal.app` and mints a real `company` Space
+with the `schoolus` module marker; the backend has real `create_class`,
+`enrol_student`, `mark_attendance` and `record_grade` endpoints registered in the
+host. But the space-scoped app behind that funnel is a single page whose entire body
+is the literal text "School Portal" and a heading "Classes" — no list, no data, no
+navigation beyond one menu row. An owner who completes registration lands on nothing.
+
+Meanwhile the marketing site sells a different product from the one that exists. The
+apex page marks **"Messaging, documents & fees"** as `status="live"`, and the music
+and language pages promise practice notes, sheet-music sharing and fee tracking.
+None of messaging, documents or fees exists in any form — not a model, not an
+endpoint, not a screen. This is the failure mode that outlives a bad sprint: the
+first real music-school owner to arrive will discover the gap in under a minute.
+
+The temptation this creates is precisely the one that must be refused. The frontend
+already has a `SchoolusService.getTimetable()` that issues
+`GET /v0/schoolus/timetable` — an endpoint the backend **does not register**, so the
+call 404s. The cheap way to make a Schedule screen "work" is to mock that response.
+That is forbidden: an extension backend is never mocked, and an honest empty state is
+always the correct alternative.
+
+The deeper problem is that the obvious next move — invite the parents, ship the
+parent portal — is unsafe today, and not obviously so. That is the subject of
+[Decision 0001](../../decisions/0001-school-people-are-contacts-not-members.md).
+
+## Behavior
+
+### v1 is the staff surface, and only the staff surface
+
+#### REQ: staff-only-v1
+
+Every surface specified in this Feature tree MUST be reachable only by a **member of
+the school Space** — the owner, an administrator or a teacher. School Portal v1 MUST
+NOT invite students or parents into the Space, MUST NOT present a parent portal or a
+student portal, and MUST NOT describe either as available.
+
+This is not a scoping preference; it is forced. The deployed Firestore rule for
+space-scoped data is
+
+```
+match /spaces/{space}/{document=**} {
+    allow list, read: if isSpaceItemGrantedToUser(database, space);
+}
+```
+
+which grants a signed-in user read access to the **entire** subtree of any Space
+whose `userIDs` contains their uid — and `facade4invitus/claim_personal_invite.go`
+adds exactly that uid on `AddUserID(uid)` when an invite is accepted. A parent
+invited into a school today could therefore read every class, every enrolment, every
+attendance mark and every grade in that school. Shipping a parent portal on the
+current read path would violate the platform's own
+`school-portal/roles-permissions#ac:parent-cannot-see-other-family`. The read
+authority that would make it safe does not exist and is founder-gated.
+
+### Capability comes from existing mechanisms, not new domain logic
+
+#### REQ: port-do-not-invent
+
+Each surface MUST be implemented by porting the named production mechanism from
+`sneat-club` or by consuming a published extension contract, and MUST NOT introduce a
+parallel implementation of a capability an existing extension owns. Contact data MUST
+be reached through the injected `CONTACTUS_SPACE_SERVICE` token from
+`@sneat/extension-contactus-contract`; Groups MUST use the existing
+`spaces/create_child_space` and `spaces/list_child_spaces` endpoints; schedule data
+MUST come from Calendarius. No surface may import another extension's runtime.
+
+### An unbuilt capability is shown as absent, never as empty and never as fake
+
+#### REQ: honest-placeholders
+
+Where a surface has no real data path, it MUST say so plainly and MUST NOT fabricate
+one. Specifically: no mocked or stubbed response may stand in for an extension
+backend; a call to an endpoint that is not registered MUST be removed rather than
+faked; and a screen whose backing capability does not exist yet MUST either be
+omitted from navigation or state that the capability is not available yet. An empty
+list caused by *no data* MUST read differently from a surface whose *capability* does
+not exist.
+
+### Reads come from Firestore, writes go through the API
+
+#### REQ: read-path
+
+Signed-in, space-scoped surfaces MUST read their data directly from Firestore,
+member-gated by the deployed rules, rather than through new server read endpoints —
+the platform read convention. All mutations MUST continue to go through the Sneat
+API, because the same rules grant **no** client write access. A surface that appears
+to need a new read endpoint MUST be re-examined against this convention first, and
+any genuine exception recorded as an Open Question rather than built.
+
+## Acceptance Criteria
+
+### AC: no-parent-or-student-access (verifies REQ:staff-only-v1)
+
+**Scenario:** v1 exposes no student or parent entry point
+**Given** the School Portal app as shipped for v1
+**When** its routes, navigation and invite surfaces are enumerated
+**Then** no route, menu item, invite role or landing claim offers a parent portal or a student portal, and no invite flow can add a student or parent to the school Space.
+
+### AC: contacts-read-through-contract (verifies REQ:port-do-not-invent)
+
+**Scenario:** people surfaces consume the contactus contract, not its runtime
+**Given** the Teachers, Students and Parents surfaces
+**When** they load their data
+**Then** they obtain it via the injected `CONTACTUS_SPACE_SERVICE` token, with `@sneat/extension-contactus*` declared as dependencies and no import of another extension's internal implementation.
+
+### AC: dead-endpoint-removed (verifies REQ:honest-placeholders)
+
+**Scenario:** the unbacked timetable call is deleted rather than mocked
+**Given** `SchoolusService.getTimetable()`, which calls `GET /v0/schoolus/timetable` — a route `api4schoolus/routes.go` does not register
+**When** the Schedule surface is built
+**Then** that method and its contract declaration are removed, the Schedule surface reads Calendarius instead, and no mock, stub or fixture stands in for a schoolus backend response.
+
+### AC: firestore-read-member-gated (verifies REQ:read-path)
+
+**Scenario:** a space surface reads Firestore directly
+**Given** a signed-in member of a school Space
+**When** a space-scoped surface loads its data
+**Then** the data is read directly from Firestore under `/spaces/{spaceID}/...`, gated by the deployed member rules, with no new server-side read endpoint added for it, and every mutation still posted to the Sneat API.
+
+## Architecture & Dependencies
+
+- **Owning Space** — a school is a `company` Space carrying the `schoolus` marker in
+  `SpaceDbo.Modules`, per `const4schoolus.SpaceRegistrationProfile` and sneat-specs
+  decision 0006. No new space type is introduced anywhere in this tree.
+- **Blueprint repo** — `sneat-club`, live in production. Each child Feature names the
+  exact file it ports. The two products are structurally twins: same Angular 22 /
+  Ionic 9 / zoneless stack, same `@sneat/*` 0.27 line, same
+  `@sneat/extension-contactus*` 0.14 line, same space-menu-in-a-named-outlet shell.
+- **Composed extensions (contract only)** — `contactus`
+  (`@sneat/extension-contactus-contract`, `-ui`) for people and invites;
+  `spaceus` for child Spaces; `calendarius`
+  (`@sneat/extension-calendarius-contract`) for the schedule. All already declared in
+  `package.json`.
+- **Backend** — `github.com/sneat-co/schoolus/backend`, registered into the host by
+  `sneat-go/pkg/modules/schoolus`. v1 adds **no new backend endpoints**; the existing
+  four are sufficient for what v1 ships, and `sneat-go` is out of scope for this work.
+- **Segment lens** — `SchoolType` in the published contract already enumerates
+  `'language'` and `'music'`, so the segment needs no contract change to be nameable.
+  It is, however, not yet *persisted* anywhere — see Open Questions.
+
+## Not Doing
+
+- **Parent and student portals** — blocked on the read-authority decision; see
+  [Decision 0001](../../decisions/0001-school-people-are-contacts-not-members.md) and
+  the founder-gated list in the
+  [v1 plan](../../plans/music-language-school-v1.md).
+- **Messaging, announcements, documents and fees** — no model, no endpoint, no
+  screen anywhere in the ecosystem slice this product composes. v1 removes the claims
+  rather than building the features.
+- **Attendance registers and grade entry screens** — the *endpoints* exist
+  (`mark_attendance`, `record_grade`), but both key off a `lessonID` that nothing
+  currently mints, and grades are a poor fit for the music/language segment. Deferred
+  with reasons in the plan.
+- **New space types, new backend endpoints, new read endpoints** — explicitly out of
+  scope; every v1 surface is reachable with what is deployed.
+- **Public, no-auth surfaces** — the Firestore rules are membership-gated, so any
+  anonymous surface needs server-side reads that do not exist. Same blocker
+  NoticeBoard hit in its own public-calendar work.
+- **Touching `sneat-go` or `sneat-apps`** — out of scope for this stream.
+
+## Open Questions
+
+- **Where does a school's `schoolType` live?** `ISchoolProfileDbo` in the published
+  contract carries `schoolType`, `timezone` and `campuses`, but the backend's
+  per-space aggregate `SchoolusSpaceDbo` holds **only** `Classes`. So the app cannot
+  currently tell a music school from a language school, and the registration wizard
+  never asks. v1 works without it (nothing branches on type), but every
+  segment-specific affordance after v1 needs it. Persisting it is a small backend
+  change in this repo — worth doing, but it is a write path and therefore a new
+  endpoint, which v1 deliberately avoids.
+- **Do `sneat-go`'s pinned backend and this repo's `main` need reconciling?**
+  `sneat-go/go.mod` pins `github.com/sneat-co/schoolus/backend v0.1.3` while this
+  repo is tagged `backend/v0.2.3`. The diff is only `go.mod`/`go.sum` bumps, so no
+  behaviour is missing in production — but the pin will need moving before any
+  backend change here reaches the host, and that is a `sneat-go` PR.
+- **Should the `school-portal` Feature tree in `backstage` move here?** The
+  product-level Features live in `backstage/spec/features/school-portal/` and are
+  named by the `school-portal` Idea's `Promotes To`. This tree is deliberately
+  narrower — implementation-level, one repo — and declares `Source Ideas: —`, exactly
+  as `communitycentrum` does. Confirm the split is intended rather than accidental.
+
+---
+*This document follows the https://specscore.md/feature-specification*
