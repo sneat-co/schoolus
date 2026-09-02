@@ -134,8 +134,12 @@ into, and MUST be shown who else is in that Space before choosing. Every user al
 has both a family and a personal Space, so a target always exists — but it MUST NOT be
 picked silently on the parent's behalf.
 
-The choice MUST be offered **inside School Portal's own school-branded surface at
-claim time**, not in sneat.app. This follows the onboarding doctrine (school-branded
+**On the host-initiated path** (the school invites, the parent claims) the choice MUST
+be offered **inside School Portal's own school-branded surface at claim time**, not in
+sneat.app. **On the family-initiated path** (`REQ:family-initiated-enrollment`) there is
+no claim and nothing to ask: the family enrols *from* a Space, so the platform derives
+the target from the link they made — see the platform document §3b, which narrows its own
+Open Question 3 to the host-initiated path for this reason. This follows the onboarding doctrine (school-branded
 first contact, never lead with the unfamiliar brand) and the platform document's §9,
 which settles the question for all four consuming products. Managing the window
 afterwards happens in sneat.app, which is the second visit rather than the first.
@@ -148,11 +152,24 @@ school having to invite them first. That family contact MUST be **linked** to th
 school's contact for the same person, and the parent's family contact to the school's
 parent contact. Links are bidirectional and either side may initiate.
 
-School Portal MUST NOT accept a family-asserted link as authority on its own. A link
-proposed from the family side becomes effective only when the school's **enrolment
-policy** confirms it: `approval` holds it pending a human decision, `instant` confirms
-it because the school pre-authorised self-service enrolment. Until it is confirmed,
-nothing projects and no scope is granted.
+School Portal MUST NOT accept a family-asserted link as authority on its own, and
+**enrolment policy alone MUST NOT be treated as that authority**:
+
+- A family-initiated link MAY only name a school-side contact that **the enrolment
+  itself creates**.
+- Naming a **pre-existing** school-side contact, or one that **already has a confirmed
+  Window holder**, MUST fall back to `approval` — **regardless of the class's
+  `confirmationMode`**.
+
+`instant` therefore pre-authorises admitting a *new* student, never attaching to an
+*existing* record. Without this, a stranger at a school running open sign-ups could name
+another family's child and have the link confirm by policy rather than by a human. Until
+a link is confirmed, nothing projects and no scope is granted.
+
+A second claim on a child who already has a holder is consequently **always** a human
+decision at the school. What that person is shown and which outcomes they may choose —
+including allowing two concurrent holders, which is legitimate for separated parents — is
+platform Open Question 12 and is not settled here.
 
 This is the ratified alternative to an access-code flow — the founder was explicit that
 this path *"should not involve codes"*.
@@ -163,12 +180,18 @@ On enrolment, the teacher's contact MUST be **copied** into the family Space and
 **linked** to its school-side source, so the family has the teacher in their own
 address book.
 
-The copy MUST carry professional fields only — how the teacher is addressed, their
-teaching role, the classes **this child** attends, and school-provided contact
-channels. It MUST NOT carry the teacher's date of birth, gender, personal address,
-personal contact details, the other classes they teach, or — under any circumstances —
-their `userID` or account identity. It MUST record when it was taken and MUST NOT
-silently change afterwards; while the window is active the family MAY refresh it.
+The copy MUST carry **professional fields only** — how the teacher is addressed, their
+teaching role, the classes **this child** attends, and school-provided contact channels.
+It MUST record when it was taken and MUST NOT silently change afterwards; while the
+window is active the family MAY refresh it.
+
+**The authoritative field list is the platform privacy floor (§4c) and is not restated
+here.** An earlier draft of this Feature listed six denied fields where §4c denies
+eleven, which is exactly the drift this Feature's Summary promises not to introduce — and
+the dangerous direction, since a reader working only from here would conclude the missing
+five were permitted. One rule is repeated, because it is the one a reviewer must be able
+to check without leaving this document: the teacher's `userID` or account identity MUST
+NOT cross under any circumstances.
 
 When the teacher stops teaching this child, the link ends and refresh stops; **the copy
 remains**, because it is the family's contact by then. This is the single place School
@@ -239,8 +262,8 @@ grant is always a host-side operation, whichever surface offers the button.
 
 ### AC: target-is-chosen-in-the-school-branded-surface (verifies REQ:projection-target-is-chosen)
 
-**Scenario:** the parent picks where their child's schedule goes, before ever seeing sneat.app
-**Given** an invited parent who belongs to one family Space with three members and one personal Space
+**Scenario:** on the host-initiated path, the parent picks where their child's schedule goes, before ever seeing sneat.app
+**Given** an invited parent — the host-initiated path, where a choice is needed because no link names a Space yet — who belongs to one family Space with three members and one personal Space
 **When** they claim their invite
 **Then** the choice of target Space is presented inside School Portal's own school-branded surface, both Spaces are offered, the three members of the family Space are shown before the choice is confirmed, no projection is written until a choice is made, and the parent is not sent to sneat.app to complete it.
 
@@ -265,7 +288,21 @@ grant is always a host-side operation, whichever surface offers the button.
 **When** the school has not approved it
 **Then** no Window is active, no scope is granted, nothing projects, and the school's data for that contact is not readable by the family — and the same holds for a link written directly against the school's Space by a family-side caller.
 
-### AC: teacher-card-copied-without-personal-data (verifies REQ:teacher-contact-copied-to-family)
+### AC: instant-policy-does-not-permit-attaching-to-an-existing-child (verifies REQ:family-initiated-enrollment)
+
+**Scenario:** open sign-ups do not hand a stranger someone else's child
+**Given** a school running open sign-ups, whose class enrolment policy is `instant`, and an existing school-side student contact for another family's child
+**When** a stranger enrols and their family-initiated link names that existing student contact
+**Then** the link is **not** confirmed by policy — it falls back to `approval` and waits for a human — no Window activates, nothing is projected onto the stranger's calendar, and every detail endpoint denies; while in the same school an enrolment that **creates** a new student contact does confirm immediately under the same `instant` policy.
+
+### AC: a-second-claim-on-one-child-always-reaches-a-human (verifies REQ:family-initiated-enrollment)
+
+**Scenario:** a contested child is never granted silently
+**Given** a student contact that already has one confirmed Window holder, at a school whose policy is `instant`
+**When** a second adult submits a family-initiated link naming that same student
+**Then** the second claim is held for a human decision rather than granted, the existing holder's Window is unchanged and not revoked, and nothing is projected for the second claimant while it waits.
+
+### AC: teacher-card-carries-professional-fields-only (verifies REQ:teacher-contact-copied-to-family)
 
 **Scenario:** the family gets the teacher's card, not the teacher's life
 **Given** a confirmed enrolment in a class taught by a teacher who also teaches two other classes
@@ -307,9 +344,13 @@ grant is always a host-side operation, whichever surface offers the button.
   ([ADR 0022](https://github.com/sneat-co/backstage/blob/main/docs/decisions/0022-window-model-non-member-scoped-access-and-cross-space-projection.md)).
   The invariant, the Window record, the authority port, the privacy floor and the
   lifecycle all live there. **This Feature adds none of them.**
-- **Blocked on platform work, in order** — the second read gate must be closed in
-  `sneat-core-modules`; then the Window record and `WindowAuthority` port; then the
-  calendarius projector. The platform document carries the delivery order and the
+- **Blocked on platform work, in order** — the second read gate **and the two unguarded
+  cross-space related-ref write paths** (platform prerequisite **B′**) must be closed in
+  `sneat-core-modules`/`contactus`/`calendarius`; then the Window record and
+  `WindowAuthority` port; then the calendarius projector. B′ exists *because*
+  `REQ:family-initiated-enrollment` depends on the link being unforgeable — a caller can
+  today write a related ref naming an arbitrary contact in an arbitrary Space — so this
+  Feature is the reason that prerequisite is on the list. The platform document carries the delivery order and the
   reason it cannot be reordered. Note that closing the second gate is **a fork
   awaiting ratification, not a one-line change**: `UserDbo.validateSpaces()` requires
   `len(Spaces) == len(SpaceIDs)`, so suppressing the `spaceIDs` append alone makes the
