@@ -35,6 +35,13 @@ instrumentation. Every task below names its repo in its title, because a plan th
 a cross-repo dependency inside a task body is how a stream discovers on day three that it
 cannot finish.
 
+**Revised 2026-09-02 after an adversarial review, before any code was written** — fix round
+1. The review returned REJECT on seven merge-blocking findings, every one a document defect
+rather than a redesign, and the largest was that the plan's load-bearing sequencing
+constraint inverted sixty-one seconds after the PR opened. Where a correction removes
+something, the removal is recorded rather than quietly applied, because most of them are
+things a reader who knows the earlier revision will ask about.
+
 The plan is written **verify-first**. Section A states, for every step of
 [`WINDOW-MODEL.md`](https://github.com/sneat-co/backstage/blob/main/WINDOW-MODEL.md)'s
 delivery order, what is already on `origin/main` with file:line evidence and what is
@@ -44,16 +51,20 @@ Task 1 records it as complete, while steps 2 through 6 are, without exception,
 
 Two constraints shape the ordering more than anything in the design:
 
-1. **The libraries are correct and production is not.** `sneat-go/go.mod:102` still pins
-   `sneat-core-modules v0.65.17`, which predates both read-gate fixes. The batched pin
-   bump that activates them is **`sneat-go` PR #1038** — open, founder-approved on
-   2026-09-02 (*"1 - approved"*), `autoMergeRequest: null`, so it lands by a deliberate
-   merge action and not by itself. **That batch carries delivery step 1 and nothing of this
-   plan**: it moves core-modules → v0.69.4, `contactus/backend` → v0.3.0 and
-   `calendarius/backend` → v0.8.2, and it does **not touch the `schoolus/backend` pin**
-   at all. Anything this plan builds in a backend module therefore lands in production
-   only at the **next** batch after it, and every frontend surface must ship an honest
-   "not available yet" state in the meantime.
+1. **Delivery step 1 is in production; this plan's backend is one release wave away.**
+   `sneat-go` PR **#1038 merged at 2026-09-02T15:15:06Z** (`dd6af4b5`), `Go CI` went green
+   and `Deploy to Cloud Run` **succeeded at 15:34:12Z**. `sneat-go` `origin/main`
+   `go.mod` now reads `sneat-core-modules v0.69.4` (`:103`), `contactus/backend v0.3.0`
+   (`:84`), `calendarius/backend v0.8.2` (`:78`) — and `schoolus/backend v0.1.3` (`:100`)
+   **unchanged**, exactly as this plan predicted. **Both read gates are therefore closed in
+   the deployed fleet.**
+
+   That batch carried step 1 and **nothing of this plan**. What still holds the window
+   surfaces is not a security gate any more — it is simply that the backend does not exist
+   yet, and reaching it takes a **five-hop release wave** (Section F) ending in a second
+   `sneat-go` pin bump. Do not let the two reasons merge: the first is satisfied, the
+   second is not, and every frontend surface must ship an honest "not available yet" state
+   until Task 32 turns it off.
 2. **Nothing may be mocked.** Where a store does not exist — fees, documents,
    messaging — the surface says so and the endpoint is not written. That is why v1 ships
    **one** scoped read endpoint, not four.
@@ -93,22 +104,39 @@ copying it wholesale publishes one family's children to another.
 
 **Then prove it at the smallest blast radius** (Task 16) before pointing it at a minor's
 data (Task 17). This is the design's own sequencing, and it is the one place this plan
-depends on a repo it does not own.
+depends on a repo it does not own — so Task 16 is marked `blocked`, and Task 17 is the
+gate every parent-path task now hangs from.
 
-**Then the product** (Tasks 18–26). The parent surfaces, read from the mirror; the
+**Then the product** (Tasks 18–26, plus 31). The parent surfaces, read from the mirror; the
 projection-target chooser inside School Portal's own branding; enrolment from the family's
-own Space; the two revocations as two controls; the staff side; the one scoped read
+own Space — preceded by Task 31, the small spec correction that stops it being built against
+a stale REQ; the two revocations as two controls; the staff side; the one scoped read
 endpoint that has a store behind it; and the teacher card.
 
-**Then land it** (Tasks 27–30): the pin bump that is a user checkpoint, the funnel
-instrumentation the doctrine requires from the day a bridge ships, the gates, and the
-spec-truth pass that keeps this board and the Feature tree honest.
+**Then land it** (Tasks 27–30, 32): the five-hop release wave ending in a user-gated
+`sneat-go` pin bump, the funnel instrumentation the doctrine requires from the day a bridge
+ships, the gates, the spec-truth pass — and **Task 32, which turns the honest-unavailable
+state off and walks the anchor requirement for real**. Nothing before Task 32 removes a
+stub, and every frontend task in this plan auto-deploys to production on merge, so a plan
+that never removed them would ship six permanently-stubbed surfaces to real users.
+
+**A note on numbering, following this repo's own precedent** (see
+`music-language-school-v1`'s note on Tasks 13–15). Task ids run `1..N` in document order,
+so the three tasks added in fix round 1 — **31** (correct the stale room-hire text),
+**32** (un-stub and prove the anchor) — are numbered last and are **not** sequenced last.
+Task 31 runs **before Task 21**, which depends on it. Task 32 runs after Task 27. Likewise,
+several tasks now carry **forward** `Depends-On` edges to Task 17: the `parent`/`guardian`
+relation genuinely arrives late — the design's delivery step 5 orders it after step 4's
+`self` consumer — and every task whose AC has a **child subject and an adult holder**
+(9, 10, 11, 19, 21, and 12/20/22/23 transitively) must sit downstream of it or its AC
+cannot pass. The graph is the sequencing; the numbers are the file's.
 
 Three things are deliberately **absent** from the ordering. There is no Firestore
-**rules** task — Section D shows why v1 needs no rules change at all, which is a property
-of the invariant rather than luck. There is no money task — Section B says so explicitly.
-And there is no task that makes `REQ:teacher-scope` work: it is waived, not satisfied, and
-this plan does not pretend otherwise.
+**rules** task — Section D shows why v1 needs no rules change against the rules as
+deployed, and where the one platform defect it must route around is owned. There is no
+money task — Section B says so explicitly. And there is no task that makes
+`REQ:teacher-scope` work: it is waived, not satisfied, and Task 30 now records that waiver
+in `backstage`, which is the repo that actually owns the REQ.
 
 ## Section A — Verify-first: what already exists on `origin/main`
 
@@ -119,26 +147,26 @@ rather than quietly applied.
 | Delivery step | Already on `origin/main` | Must be built |
 |---|---|---|
 | **1a — read gate G1** (uid → `spaces/{S}.userIDs`) | **SHIPPED.** `sneat-core-modules` `invitus/facade4invitus/claim_personal_invite.go:393` gates the append on `grantsSpaceUserID` (`:322`), backed by `nonSpaceMemberRoles = {customer}` (`:308-310`). Commit `19efc25`, first tag **v0.65.22** | nothing |
-| **1b — read gate G2** (`S` → `users/{uid}.spaceIDs`) | **SHIPPED (Option A).** `claim_personal_invite.go:443` sets `registersSpaceOnUser := grantsSpaceUserID(...)`; `SetSpaceBrief` executes only inside that branch (`:458-469`) — skipped entirely, not partially suppressed. Test `TestCustomerClaimClosesTheSecondReadGate` at `claim_personal_invite_test.go:1045` (three subtests at `:1097`, `:1112`, `:1123`). Commit `66b305b`, **first tag v0.68.0** (2026-09-02 11:28 +0100) — independently confirmed with `git tag --contains 66b305b` | nothing in code. **Production**: `sneat-go/go.mod:102` pins `v0.65.17`; the hole is live in the deployed fleet until the held batch lands |
-| **1c — B′, the unguarded cross-space ref write** | **SHIPPED.** `linkage/facade4linkage/caller_supplied_ref_guard.go:66` `ValidateCallerSuppliedItemRef`, `:89` `ValidateCallerSuppliedRelatedRefs`; refusals wrap `facade.ErrForbidden` → 403 (`:64-65`). Wired at `contactus/backend/facade4contactus/create_contact.go:285` and `calendarius/backend/facade4calendarius/happening_contact_space_guard.go:49`. Tags: core-modules **v0.69.0**, contactus **backend/v0.3.0**, calendarius **backend/v0.7.0** | nothing in code; same deploy gate |
+| **1b — read gate G2** (`S` → `users/{uid}.spaceIDs`) | **SHIPPED AND DEPLOYED.** `claim_personal_invite.go:443` sets `registersSpaceOnUser := grantsSpaceUserID(...)`; `SetSpaceBrief` executes only inside that branch (`:459-469`, the call at `:468`) — skipped entirely, not partially suppressed. Test `TestCustomerClaimClosesTheSecondReadGate` at `claim_personal_invite_test.go:1045` (subtests `:1097`, `:1112`, `:1123`). Commit `66b305b`, **first tag v0.68.0** — confirmed with `git tag --contains 66b305b`. **Production**: `sneat-go` `origin/main` `go.mod:103` now pins **v0.69.4** (PR #1038, merged 15:15:06Z, Cloud Run deploy success 15:34:12Z) | nothing |
+| **1c — B′, the unguarded cross-space ref write** | **SHIPPED.** `linkage/facade4linkage/caller_supplied_ref_guard.go:66` `ValidateCallerSuppliedItemRef`, `:89` `ValidateCallerSuppliedRelatedRefs`; refusals wrap `facade.ErrForbidden` → 403 (`:64-65`). Wired at `contactus/backend/facade4contactus/create_contact.go:285` (which calls the **RelatedRefs** form) and `calendarius/backend/facade4calendarius/happening_contact_space_guard.go:49`. Tags: core-modules **v0.69.0**, contactus **backend/v0.3.0**, calendarius **backend/v0.7.0** | nothing in code; same deploy gate |
 | **1d — audit of uids already granted by a past `customer` claim** | **NOT RUN.** The design records it as blocked on an interactive `gcloud` reauth | Task 2 |
 | **2 — Window record, index, port, mirror** | **NOTHING.** Exhaustive grep of `sneat-core-modules` for `WindowDbo`, `WindowAuthority`, `WindowsFor`, `windowus`, `dbo4window`, `facade4window`, `type Window`, and `find -iname '*window*'`: **zero hits**. The only occurrences of the word are prose comments citing this design (`claim_personal_invite_test.go:1106`, `caller_supplied_ref_guard.go:24,32`) | Tasks 3–7 |
 | **2 — the Space↔Space edge** | **The primitive exists, unused.** `linkage/facade4linkage/space_links.go`: `SpaceLinkAuthorizer` interface `:41`, `SpaceLinkFacade` `:48`, `NewSpaceLinkFacade` `:53`, `Apply` `:66`, `ApplyTx` `:81`. Storage is the space module doc `spaces/{S}/ext/linkage` (`space_links.go:183` via `NewSpaceModuleKey`). Route `POST /linkage/apply_space_link` (`api4linkage/routes.go:11`). **Zero product consumers** fleet-wide. The only authorizer, `SpaceLinkOwnerAuthorizer` (`space_link_owner_authorizer.go:36`), requires `owner` on **both** endpoint Spaces (`:23`) | Task 8 — the Window's own authorizer. Reuse, but not free reuse |
 | **3 — the projector** | **NOTHING.** `homeSpace` / `HomeSpaceID` grep to zero across `calendarius/backend`; `event_happening_projection.go` and `recurring_contract.go` are same-space DBO→contract mappers, not cross-space writers; the single `Window` occurrence is a forward-looking comment at `happening_contact_space_guard.go:22`. No projector exists | Tasks 14–15 |
 | **3 — the projection target** | `spaces/{S}/ext/calendarius` = `CalendariusSpaceDbo` with exactly **one** field, `RecurringHappenings map[string]*CalendarHappeningBrief` (`dbo4calendarius/calendarius_space_dbo.go:28-30`). **Still no `singles` map** — re-verified, the only `singles` hits fleet-wide are local variables in two bot services. `CalendarHappeningBrief = HappeningBase + dbo4linkage.WithRelated` (`:10-13`); `HappeningSlot` embeds `WithRelated` too (`slot.go:13-18`) | the projector writes here |
-| **3 — where briefs are written** | **16 write statements across 12 files.** The statement count matches the design; the **file** count does not — the design's prose says 10 while **its own table enumerates 12**, and `git grep RecurringHappeningsField` on `origin/main` returns 13 files, one of which is the field declaration. Several of the design's line numbers have also drifted (`happening_create.go` is now `:142-143`, not `:128-129`; `happening_contact_add.go` `:153-160`, not `:146-154`). The shared fallback is `dal4calendarius/worker.go:90-99` inside `RunHappeningSpaceWorker` (`:27-31`), reached from **12 call sites in 11 files**. Partial field-path writes: `update_happening_texts.go:65,76`, `happening_cancel.go:109-113`, `happening_cancel_revoke.go:73-79`, `slot_delete.go:116-119,125-128`, `happening_slot_update.go:108-111`, `happening_contact_add.go:153-160`, `happening_contact_remove.go:107-115` | Task 15 must hook the **partial** paths too, and must enumerate them from the code. **Correction filed** as Open Question 1 |
+| **3 — where briefs are written** | **16 statements across 12 files**, re-derived at `origin/main` = `1d5e121` = `backend/v0.8.2`: **5 whole-brief writes, 8 partial field-path writes, 1 partial delete, 2 whole-entry deletes.** The design's prose says "10 files" while **its own table enumerates 12**. Line numbers have drifted: `happening_create.go`'s write is at **`:156-157`**, not `:128-129` (nor `:142-143`, which an earlier revision of *this* plan asserted — that is a commented-out `panic` and a `tx.Insert`); `happening_contact_add.go` is `:153-160`. Shared fallback: `dal4calendarius/worker.go:90-99` in `RunHappeningSpaceWorker` (`:27-31`), 12 call sites in 11 files. **Partial writes:** `update_happening_texts.go:65,76`, `happening_cancel.go:109-113`, `happening_cancel_revoke.go:73-79`, `slot_delete.go:116-119,125-128`, `happening_slot_update.go:108-111`, `happening_contact_add.go:153-160`, `happening_contact_remove.go:107-115`. **Whole-brief writes also at** `event_happenings.go:508-510` (`syncRecurringEventBrief`, the eventus path) and `update_happening_texts.go:61` (lazy-creates an absent brief). **DELETES:** `happening_delete.go:33-34` and `delays4calendarius/happening_delays.go:54` | Task 15 must hook the **partial** paths **and both delete paths**, and must enumerate them from the code. **Corrections filed** as Open Question 1 |
 | **3 — occurrence-level changes** | `HappeningAdjustment` / `SlotAdjustment` (`dbo4calendarius/adjustments.go:11-13`, `:32-35`) stored on `CalendarDayDbo` (`calendar_day.go:24`, `GetAdjustment` `:30`), written by `happening_cancel.go:122-178` and `happening_slot_adjust.go:54,122` | Task 15 |
-| **3 — the enrolment handshake** | `WithConfirmationMode` (`auto` \| `manual`) exists at `dbo4calendarius/confirmation_mode.go:11-22`, embedded at `happening_dbo.go:28`, validated at `:57` — and **`grep "ConfirmationMode =="` returns zero hits**. It is stored and read by nothing | the Reservation model owns enforcement. See Open Question 2 |
+| **3 — the enrolment handshake** | `WithConfirmationMode` (`auto` \| `manual`) exists at `dbo4calendarius/confirmation_mode.go:11-23`, embedded at `happening_dbo.go:28`, validated at `:57` — and **`grep "ConfirmationMode =="` returns zero hits**. It is stored and read by nothing | the Reservation model owns enforcement. See Open Question 2 |
 | **4 — a `self` consumer proven end to end** | nothing, in any product | Task 16 |
-| **5 — the `parent`/`guardian` relation** | nothing. `RelatedAsParent` / `RelatedAsChild` exist (`contactus/backend/facade4contactus/get_related_contacts.go:15-16`) but `GetRelatedContacts` is single-space (`:37` strips the space prefix) | Task 17. Note §5's simplification: every edge the port reads lives inside the host Space, so no cross-space relation query is needed for v1 |
+| **5 — the `parent`/`guardian` relation** | nothing. `RelatedAsChild` (`contactus/backend/facade4contactus/get_related_contacts.go:15`) and `RelatedAsParent` (`:16`) exist, but `GetRelatedContacts` is single-space (`:37` strips the space prefix) | Task 17. Note §5's simplification: every edge the port reads lives inside the host Space, so no cross-space relation query is needed for v1 |
 | **6 — scoped read endpoints** | nothing. `schoolus/backend/api4schoolus/routes.go:11-14` registers four POSTs and **no reads**. GET precedent for a scoped read exists in `invitus/api4invitus/routes.go:8-9` | Task 24 — one endpoint |
 | **the teacher card** | **nothing copies a contact between Spaces.** `CopyContact` greps to zero across `contactus`, `sneat-ext-contracts` and `sneat-core-modules`. The carriers exist: `WithMultiSpaceContacts` (`sneat-ext-contracts/contactus/contactusmodels/briefs4contactus/with_contacts.go:71`), `SetContactBrief` `:108`, `AddContact` `:154`, keyed by `dbmodels.NewSpaceItemID` (`sneat-go-core/models/dbmodels/space_item_ids.go:14-16`) | Task 25 |
 | **the `restricted` lock** | **nothing.** `contactus` greps to zero for `restricted`, `lock`, `Locked`, `staffOnly` | Task 12 |
-| **schoolus frontend** | register wizard (sneat-specs decision 0006) at `apps/schoolus-app/src/app/app.routes.ts:46-91`; the **unguarded** invite landing `join/:spaceType` mounting the shared `JoinSpacePageComponent` at `:32-37`; space routes in `libs/extensions/schoolus/ui/src/lib/schoolus-routing.ts`; `NotBuiltYetPageComponent` at `pages/not-built-yet/not-built-yet-page.component.ts:91`; prod-smoke `ROUTES` at `apps/schoolus-app-e2e/src/prod-smoke.spec.ts:38-67` | Tasks 18–23, 29 |
+| **schoolus frontend** | register wizard (sneat-specs decision 0006) at `apps/schoolus-app/src/app/app.routes.ts:46-91`; the **unguarded** invite landing `join/:spaceType` mounting the shared `JoinSpacePageComponent` at `:32-37`; space routes in `libs/extensions/schoolus/ui/src/lib/schoolus-routing.ts`; `NotBuiltYetPageComponent` at `libs/extensions/schoolus/ui/src/lib/pages/not-built-yet/not-built-yet-page.component.ts:91`; prod-smoke `ROUTES` at `apps/schoolus-app-e2e/src/prod-smoke.spec.ts:38-67` | Tasks 18–23, 29 |
 | **schoolus backend** | module `github.com/sneat-co/schoolus/backend`; pins `sneat-core-modules v0.68.1` (`backend/go.mod:10`) — **already past v0.68.0**. `EnrolmentDbo`, `ClassDbo`, `AttendanceDbo`, `GradeDbo` each embed `dbmodels.WithSpaceIDs`. **No Go dependency on `contactus` or `calendarius` at all** — cross-references are bare string ids | Task 24 |
 | **Firestore** | `sneat-firebase/firebase/firestore.rules`, 52 lines: G1 at `:25-27`, catch-all G2 at `:48-50`, helpers at `:3-8`, `:10-14`, `:16-20`. **No `allow write` anywhere** — every write is already server-side. `firebase/firestore.indexes.json`: **4** composite indexes, collection groups `happenings` and `qualificationStates` only | Task 13 — three new index entries. **Zero rules changes** (Section D) |
 | **funnel** | `FC-school-portal-calendarius-01` is registered in `backstage/docs/architecture/funnel-map.md` as *planned*. That file states plainly: *"No channel is instrumented … including the `live` one."* No event-name convention exists anywhere | Task 28 — see Section E |
-| **the analytics sink** | `IAnalyticsService.logEvent(eventName, eventParams?)` and the `AnalyticsService` injection token, `sneat-libs/libs/core/src/lib/analytics.interface.ts:14-31`, already injected across `@sneat/auth-core` and `@sneat/auth-ui` | Task 28 reuses it — no new transport |
+| **the analytics sink** | `IAnalyticsService.logEvent(eventName, eventParams?)` at `sneat-libs/libs/core/src/lib/analytics.interface.ts:14-30`, with the `AnalyticsService` injection token at `:32-34`; already injected across `@sneat/auth-core` and `@sneat/auth-ui` | Task 28 reuses it — no new transport |
 
 ## Section B — What is deliberately not in v1, and why
 
@@ -168,48 +196,116 @@ rather than quietly applied.
 | Register / claim frame | schoolus's own unified wizard, sneat-specs **decision 0006**, `app.routes.ts:46-91`; the unguarded `join/:spaceType` at `:32-37` | the target chooser is a new step inside an existing, already-unguarded frame (Task 19) |
 | Honest-unavailable UI | `NotBuiltYetPageComponent` (`not-built-yet-page.component.ts:91`), already routed for `schedule` | none — reuse it verbatim rather than inventing a second empty state |
 | Window-holder posture | `sneat-club` commit `964dbb5`: *"Guardians are window holders (e.g. linked contacts with guardian role)"*, recorded in `backend/const4sneatclub/module.go` | none. Read its dual-role caveat before Task 17: a parent who also coaches is a member, and **the member half swallows the Window** |
-| Analytics | `IAnalyticsService.logEvent` / `AnalyticsService` token (`sneat-libs/libs/core/src/lib/analytics.interface.ts:14-31`) | no funnel **event names** exist fleet-wide (Section E) |
+| Analytics | `IAnalyticsService.logEvent` (`sneat-libs/libs/core/src/lib/analytics.interface.ts:14-30`) / the `AnalyticsService` token (`:32-34`) | no funnel **event names** exist fleet-wide (Section E) |
 | Go tests | `sneatcoretesting.NewMemoryDB()` (`sneat-go-core/sneatcoretesting/memory_db.go:37`), already used in this repo at `backend/facade4schoolus/create_class_test.go:28` | none |
 
-## Section D — Firestore: indexes before readers, and why v1 changes no rules
+## Section D — Firestore: three disjuncts, not two; and indexes before readers
 
-**Rules: no change, and that is structural rather than lucky.** Every document a window
-holder must read lives in a Space they are **already a member of**, so gate G1
-(`firestore.rules:25-27`) already grants it:
+### The read path, enumerated in full
 
-- the **mirror** at `spaces/{F}/ext/windows/**` — the holder is a member of `F`;
-- the **projected briefs** at `spaces/{F}/ext/calendarius` — same Space, same grant, and
-  this is precisely why projection was chosen over live cross-space reads;
-- the **Window record** at `spaces/{S}/ext/windows/**` — read by school **staff**, who are
-  members of `S`. The holder must not read it and cannot: they are absent from
-  `S.userIDs`, and the record deliberately carries **no `spaceIDs` field**, so G2
-  (`firestore.rules:48-50`) can never surface it either. Task 3 makes that a test.
+An earlier revision of this section argued from **two** grants and concluded "no rules
+change, structurally rather than by luck". The conclusion survives; the argument did not,
+and the gap was the most dangerous kind — a security claim that named the wrong field.
+There are **three** disjuncts, and both gates begin with the same one
+(`sneat-firebase/firebase/firestore.rules`, 52 lines, content unchanged since `ea64a56`):
+
+| # | Disjunct | Where | Grants when |
+|---|---|---|---|
+| **D1** | `isGrantedToUser()` | `:3-8`, called first by **both** gates (`:11`, `:17`) | `resource == null` **or** `resource.data == null` **or** the doc's own `userIDs` contains the uid |
+| **D2** | the space `get()` | `:12`, inside G1 (`match /spaces/{space}/{document=**}`, `:25-27`) | the uid is in `spaces/{S}.userIDs` |
+| **D3** | the `spaceIDs` hasAny | `:18`, inside G2 (catch-all `match /{document=**}`, `:48-50`) | the doc's `spaceIDs` intersects `users/{uid}.spaceIDs` |
+
+**D1 is the one the design never names, and it is a disjunct of both gates.** A Window
+record carrying a `userIDs` array with the holder's uid is readable by that holder even
+though they are absent from `S.userIDs` (D2 shut) and the record has no `spaceIDs` (D3
+shut). This is not hypothetical: `dbmodels.WithUserIDs`
+(`sneat-go-core/models/dbmodels/with_user_ids.go:11`) is a first-class platform mixin, the
+exact sibling of `WithSpaceIDs`, and Task 3 stores a *"holder contact (carrying `userID`)"*
+— so `userIDs: [holderUID]` is precisely what an implementer reaches for. Task 24 already
+names this gate as an available mechanism (G3); the invariant must name it as a prohibition.
+
+**So the invariant is: the serialised Window record carries neither `spaceIDs` nor
+`userIDs`, and embeds neither mixin.** Task 3 asserts it by enumerating the serialised keys
+against an expected set, not by checking two field names — so the next mixin someone embeds
+is caught too.
+
+With that, the read path is closed by construction, and every document a holder must read
+lives in a Space they are already a member of:
+
+- the **mirror** at `spaces/{F}/ext/windows/…` — the holder is a member of `F`, so D2 grants;
+- the **projected briefs** at `spaces/{F}/ext/calendarius` — same Space, same grant, which
+  is precisely why projection was chosen over live cross-space reads;
+- the **Window record** at `spaces/{S}/ext/windows/windows/…` — read by school **staff**
+  via D2; denied to the holder because D1, D2 and D3 are all shut for them.
 
 Writes need no rules work either: the deployed rules contain **no `allow write` clause at
-all**, so every mutation in this plan is authenticated HTTP by construction.
+all** (6 `allow` statements, all `read`/`list`), so every mutation in this plan is
+authenticated HTTP by construction.
+
+### The existence oracle: a platform defect this plan must not walk into
+
+`isGrantedToUser()` line `:4` returns **true for a non-existent document, before any
+`request.auth` test**. Under the `:48` catch-all, a `get()` on a path that does not exist is
+therefore **allowed** (empty snapshot) while an existing document at the same path is
+denied. That is a database-wide, unauthenticated document-existence oracle.
+
+**It is pre-existing and not this plan's to fix** — the rules content has not changed since
+2024 — and a **separate, founder-dispatched security lane owns it**. This plan **references
+that lane and depends on nothing from it**: as of this writing no rules-content change
+exists on `sneat-firebase` `origin/main` or in any open PR there (the recent work,
+`8ab8eb3` *"ci: gated Firestore rules deploy + live-vs-declared drift check"*, is the
+delivery mechanism, not the fix). So the plan must be safe **against the rules as deployed
+today**.
+
+What this plan must therefore not do is mint documents whose **bare existence** is
+sensitive at a **guessable** path. Two of Task 3's would have been:
+
+- `spaces/{S}/ext/windows/windows/{windowID}` with `windowID` deterministic from
+  `(subjectContactID, holderContactID)` — probing it answers *"does this adult hold a window
+  over this child?"*;
+- `spaces/{S}/ext/windows/subjects/{subjectContactID}` — a **bare contact id**, so probing it
+  answers *"does this child carry a safeguarding lock?"*.
+
+Both are exactly the disclosure `#ac:parent-cannot-reach-another-family` exists to prevent,
+and Task 4's byte-identical-refusal rule protects only the server endpoint. Task 3 therefore
+gives the **subject-state document an unguessable id** with `subjectContactID` as an indexed
+field (index 2 already serves that query), and keeps the deterministic `windowID` — whose
+existence leaks a relationship but not a safeguarding status — only because re-grant
+idempotence needs it, recorded as Open Question 9 rather than assumed acceptable.
 
 > **Checkpoint, not a prohibition.** If any task finds it needs a rules change, that is a
-> **founder checkpoint and cannot ride a merge**: `sneat-firebase`'s
-> `.github/workflows/deploy-firestore-rules.yml` is `workflow_dispatch`-only with a
-> `dry_run` input **defaulting to `true`**, so a human must dispatch it and explicitly
-> turn the dry run off. Raise it; do not design around it.
+> **founder checkpoint and cannot ride a merge**: `deploy-firestore-rules.yml` is
+> `workflow_dispatch`-only with a `dry_run` input **defaulting to `true`**, so a human must
+> dispatch it and explicitly turn the dry run off. Raise it; do not design around it.
 
-**Indexes: declared before the reading code, in a separate merge.** `sneat-firebase`'s
-`deploy-firestore-indexes.yml` fires on push to `main` filtered to
+### Indexes: declared before the reading code, in a separate merge
+
+*(A naming hazard first: this plan uses "index" in two unrelated senses. Task 5's is the
+**host-side denormalised brief cache** on a contact — the design's sense. This section's is
+a **Firestore composite index**, which `WINDOW-MODEL.md` never mentions at all. They are
+never the same object.)*
+
+`sneat-firebase`'s `deploy-firestore-indexes.yml` fires on push to `main` filtered to
 `firebase/firestore.indexes.json`, so an index merged **with** its reader is an index that
 does not exist when the reader first runs. Task 13 lands first, alone. Three composite
-entries, all `queryScope: COLLECTION` on collection group `windows`
-(`spaces/{S}/ext/windows/windows`):
+entries, all `queryScope: COLLECTION` on collection group `windows`:
 
-| Query | Fields | Read by |
-|---|---|---|
-| the caller's active windows in this school | `holderUserID` ASC, `status` ASC | `WindowsFor` (Task 4) |
-| every holder of one subject | `subjectContactID` ASC, `status` ASC | the lock's per-holder review (Task 12), erasure fan-out (Task 7) |
-| the school's pending grant queue | `status` ASC, `grantedAt` ASC | staff approval surface (Task 23) |
+| Query | Fields | Read by | Composite genuinely required? |
+|---|---|---|---|
+| the caller's active windows in this school | `holderUserID` ASC, `status` ASC | `WindowsFor` (Task 4) | **probably not** — pure equality conjunction, servable by single-field index merging |
+| every holder of one subject | `subjectContactID` ASC, `status` ASC | the lock's per-holder review (Task 12), erasure fan-out (Task 7) | **probably not** — same shape |
+| the school's pending grant queue | `status` ASC, `grantedAt` ASC | staff approval surface (Task 23) | **yes** — equality plus `orderBy` on a different field |
+
+The last column is new and it matters: declaring an index a query never matches is not free,
+and this very file is the proof. Three of its four existing composite entries are keyed on
+`teamIDs` / `teamDates` — field names the fleet has since renamed — so
+`firestore.indexes.json` already carries **dead indexes no query matches**. Task 13 therefore
+verifies each declared `fieldPath` against Task 3's actual Firestore struct tags, and drops
+any entry index merging already serves.
 
 The mirror's own client query is a single `where('status','==','active')` in the family
-Space and needs no composite entry. **If Task 6 adds a second predicate or an `orderBy`,
-its index is Task 13's to declare first** — that is the rule, not a preference.
+Space and needs no composite entry. **If Task 6 adds a second predicate or an `orderBy`, its
+index is Task 13's to declare first** — that is the rule, not a preference.
 
 ## Section E — Funnel instrumentation
 
@@ -223,10 +319,13 @@ already carries the channel row and the other four school-portal channels; this 
 
 Two findings shape Task 28, and the second is the awkward one:
 
-1. The doctrine's measurement vocabulary is fixed — a **bridge** is measured
-   `offered → taken → retained`; a product-to-product **hand-off** is measured
-   `offered → opened → converted`. That is ADR 0021's, restated in
-   `docs/standards/funnel-channels-format.md`. This is a bridge, so it is the first triple.
+1. The doctrine's measurement vocabulary is fixed. A **bridge** is measured
+   `offered → taken → retained` — that is the triple this channel uses. *(The sibling
+   **hand-off** vocabulary is four-stage in ADR 0021 §6 —
+   `offered → opened → converted-on-this-flow → converted-later-elsewhere` — and appears
+   compressed to three at `funnel-map.md:310-314`; an earlier revision of this plan quoted
+   the compressed form as if it were the ADR's. It does not affect the bridge triple, which
+   is what this plan uses.)*
 2. **No event-name convention exists anywhere in the fleet, and no channel is
    instrumented** — the funnel map says so in as many words. So Task 28 must *name* the
    events rather than adopt a naming scheme, and it must do so in a form the other eight
@@ -245,6 +344,40 @@ dashboard serve every bridge:
 `retained` is measured in **sneat.app**, not here, and this plan does not own that repo.
 Task 28 emits `offered` and `taken` and files the `retained` half as Open Question 7 rather
 than claiming a bridge is measured when two thirds of it is.
+
+Two further things "instrumented" requires and emitting does not supply. **`channel` and
+`path` must be registered as GA4 custom dimensions** before either is queryable — an event
+with unregistered parameters is recorded and invisible, which is the worst of both. And the
+convention itself has to live somewhere the other eight bridges will look: Task 30 adds it
+to `backstage/docs/standards/funnel-channels-format.md`, because a fleet-wide convention
+recorded only in a `schoolus` plan is not one.
+
+## Section F — Release order
+
+Five hops, provider-first. Task 27 walks it; it is stated here because three separate
+streams (core-modules, calendarius, contactus) each need to know where they sit before they
+start, and a release order discovered at integration time is a release order discovered too
+late.
+
+```
+sneat-ext-contracts (contactus/vX)
+        ↓
+sneat-core-modules (vX)
+        ↓
+   ┌────┴────┐
+calendarius  contactus          ← independent of each other, may run in parallel
+(backend/vX) (backend/vX)
+   └────┬────┘
+        ↓
+schoolus/backend (backend/vX — auto-tagged by backend-ci.yml)
+        ↓
+sneat-go (go.mod, user-gated)  →  Cloud Run
+```
+
+Four bumps are manual; `schoolus/backend`'s tag is cut automatically on merge to `main`
+(`.github/workflows/backend-ci.yml:64-73`, `strongo/cicd` with `tag_prefix: backend/v`).
+The fleet has a dedicated discipline for this shape — provider-first release waves — and
+this is one.
 
 ## Tasks
 
@@ -265,11 +398,15 @@ Section A rows 1a–1c. The Option A gate was independently re-derived here:
 `claim_personal_invite.go:468` sits inside the `if registersSpaceOnUser` branch opened at
 `:459`.
 
-> **The AC is satisfied in the library and NOT in production.** `sneat-go/go.mod:102`
-> pins `v0.65.17`. Until the held batch lands, a `customer` claim in the deployed fleet
-> still yields whole-subtree read through G2. **No window surface may be released to
-> production before Task 27** — doing so would ship exactly the false containment story
-> this design exists to prevent.
+> **The AC is satisfied in the library AND in production, as of 15:34:12Z on 2026-09-02.**
+> An earlier revision of this plan said the opposite, and was overtaken by events sixty-one
+> seconds after the PR opened: `sneat-go` PR #1038 merged at 15:15:06Z (`dd6af4b5`) and
+> Cloud Run deployed it at 15:34:12Z, so `go.mod:103` now pins `sneat-core-modules
+> v0.69.4`. A `customer` claim in the deployed fleet no longer opens either gate.
+>
+> **This removes one reason to hold the window surfaces and not the other.** The remaining
+> hold is Task 32's: the backend does not exist yet. Do not read "step 1 is deployed" as
+> "a window surface may ship".
 
 ### Task 2: Operations — audit the uids a past `customer` claim already granted
 
@@ -308,18 +445,34 @@ contact (carrying `userID`), `relation`, `homeSpaceID` — plus `scope`, `status
 `calendar` is a projection scope; every other value gates an endpoint and nothing else, so
 adding a scope can never silently start copying data into a family Space.
 
-Two assertions belong in this task's tests, not in a review comment:
+Three assertions belong in this task's tests, not in a review comment:
 
-1. **The record carries no `spaceIDs` field**, so gate G2 can never surface it. Assert on
-   the serialised form, not on the struct, or a later embedded mixin reintroduces it.
+1. **The serialised record carries neither `spaceIDs` nor `userIDs`, and embeds neither
+   `dbmodels.WithSpaceIDs` nor `dbmodels.WithUserIDs`.** Both matter, and an earlier
+   revision of this plan named only the first — which was the wrong test for its own
+   invariant. `isGrantedToUser()` (`firestore.rules:3-8`) is a disjunct of **both** gates
+   and fires on a document's own `userIDs`, so a `userIDs: [holderUID]` array — the
+   idiomatic thing to reach for, given this record stores a holder contact carrying a
+   `userID` — reopens the read path with `S.userIDs` and `spaceIDs` both shut. See
+   Section D. **Assert by enumerating the serialised keys against an expected set**, not by
+   checking two names, or the next embedded mixin walks straight through the test.
 2. **An unrecognised scope string is refused**, with the refusal covering both the parse
    and the authority check.
+3. **No document this task mints is addressable by a guessable id whose bare existence is
+   sensitive.** `firestore.rules:4` returns true for a *non-existent* document before any
+   auth check, so an unauthenticated `get()` distinguishes "exists" from "does not exist"
+   database-wide.
 
-Also here: the per-subject state document at
-`spaces/{S}/ext/windows/subjects/{subjectContactID}` — the seat the `restricted` lock
-(Task 12) fills. It is host-side authoritative state like the windows themselves, and it
-hangs off the **subject** rather than off one relationship, because it is a statement about
-the child.
+Also here: the per-subject state document — the seat the `restricted` lock (Task 12) fills.
+It is host-side authoritative state like the windows themselves, and hangs off the
+**subject** rather than one relationship, because it is a statement about the child.
+**It must NOT live at `spaces/{S}/ext/windows/subjects/{subjectContactID}`**, which an
+earlier revision proposed: a bare contact id is guessable, and under the oracle above
+anyone holding one could probe, unauthenticated, whether a given child carries a
+safeguarding lock. Give it an **unguessable id** with `subjectContactID` as an indexed
+field — Task 13's second index already serves that lookup — or keep the lock inside a
+record the reader is already entitled to. Do not rely on the platform oracle being fixed
+first (Section D: a separate founder-dispatched lane owns it, and nothing has landed).
 
 Tests use `sneatcoretesting.NewMemoryDB()` (`sneat-go-core/sneatcoretesting/memory_db.go:37`),
 whose strict Firestore profile fails a transaction that reads after its first write — so
@@ -394,6 +547,15 @@ The mirror in the holder's home Space, carrying enough to render the parent's in
 surface without any endpoint: the host Space's id and display title, the subject's display
 name, the granted scope, the status, and a `suppressed` flag.
 
+**Fix the path here — the design never states one.** `WINDOW-MODEL.md` gives
+`spaces/{S}/ext/windows/windows/{windowID}` (`:512`) and the subject-state document
+(`:531`) but describes the mirror only functionally (`:498-500`), and Section D's read-path
+argument depends on where it lands. Land it under `spaces/{F}/ext/windows/…`.
+**Do not name its last path segment `windows`**: that would put mirrors and host records in
+one Firestore collection group, so Task 13's three composite indexes would silently cover
+both, and a query intended for one would match the other. Use a distinct segment — `grants`
+— and say so in the task body when it is chosen.
+
 **This is Option A's debt coming due.** Because a non-member claim now leaves no trace on
 the user record, the mirror is the **only** way a holder learns a window exists. It is a
 required component, not a convenience, and a build that defers it ships a grant nobody can
@@ -461,11 +623,23 @@ atomically with whatever confirmed them. Mind the interface's own contract: the 
 runs **after** both endpoint records are read and **before** either is mutated, which is
 what lets it consume a one-use proof inside `tx` without violating read-before-write.
 
+> **Construct a SEPARATE facade instance. Do not swap the authorizer on the shared one.**
+> `SpaceLinkFacade` binds exactly one authorizer at construction and there is **no
+> registry**: `linkage/api4linkage/http_apply_space_link.go:28-31` wraps a single
+> `sync.OnceValue` instance around `SpaceLinkOwnerAuthorizer`, and that instance backs
+> `POST /linkage/apply_space_link`. Replacing its authorizer would hand the window path's
+> approval rules to **every caller of that public route** — the "widen `SpaceLinkFacade`
+> globally" hazard in its most direct form. The module's own doc comment already says the
+> right thing (*"Construct it in the module that owns the authorization policy; Linkage
+> deliberately has no global policy registration"*). Make it a test: assert `windowus`
+> owns its own facade instance and that the core route's authorizer is still
+> `SpaceLinkOwnerAuthorizer`.
+
 ### Task 9: `sneat-core-modules` — Path A: a claim mints a Window, and re-claim idempotence
 
 **Id:** task-9
 **Verifies:** schoolus/family-window#ac:claiming-a-parent-invite-grants-no-space-read
-**Depends-On:** 3, 8
+**Depends-On:** 3, 8, 17
 **Status:** planning
 **Size:** M
 
@@ -494,7 +668,7 @@ Space and is wrong for a separated parent or a grandparent.
 
 **Id:** task-10
 **Verifies:** schoolus/family-window#ac:family-enrols-from-their-own-space
-**Depends-On:** 8, 9
+**Depends-On:** 8, 9, 17
 **Status:** planning
 **Size:** M
 
@@ -525,7 +699,7 @@ Path B existed, and it is the distinction to preserve.
 
 **Id:** task-11
 **Verifies:** schoolus/family-window#ac:instant-policy-does-not-permit-attaching-to-an-existing-child, schoolus/family-window#ac:a-second-claim-on-one-child-always-reaches-a-human
-**Depends-On:** 10
+**Depends-On:** 10, 17
 **Status:** planning
 **Size:** M
 
@@ -599,9 +773,28 @@ The file currently declares four composite indexes across two collection groups
 (`happenings`, `qualificationStates`) and nothing for anything in this plan.
 
 `deploy-firestore-indexes.yml` fires on push to `main` filtered to this file, so merging
-this task **is** the deploy. Confirm the run went green before the readers merge — an
-index that is still building answers a query with a failure, and the failure surfaces as a
-parent seeing nothing rather than as an error anyone notices.
+this task **is** the deploy.
+
+**A green run is not the gate, and saying it was would have contradicted this task's own
+warning.** The workflow deploys, then asserts each declared index is **present** — not
+`READY`. Its own comment (`:160-161`): *"A just-created index is listed while still in
+CREATING state, so presence is the right assertion here."* Presence is exactly the state
+that answers a query with a failure, which surfaces as a parent seeing nothing rather than
+as an error anyone notices. **The real gate is that each index reads `READY`** in the
+console or the Admin API. Check that before the readers merge.
+
+Two more things this task must get right, both about not breaking what is already there:
+
+- **Leave `fieldOverrides` alone.** The file carries **6** single-field exemptions
+  (`title` on `happenings`, `teams`, `team_assets`, `team_contacts`, `team_members`,
+  `users`), and the same deploy command reconciles them. Add to `indexes`; touch nothing
+  else. *(Deletion is not the risk: the workflow deliberately omits `--force`
+  (`:21-31`, `:130`), so it cannot remove an index missing from the file. Silently
+  re-enabling a dropped override is.)*
+- **Verify each declared `fieldPath` against Task 3's actual Firestore struct tags**, and
+  drop any entry index merging already serves (Section D's fourth column). The file is live
+  proof of why: three of its four existing composite entries are keyed on `teamIDs` /
+  `teamDates`, field names the fleet has since renamed — dead indexes no query matches.
 
 No rules change accompanies this (Section D). If a later task discovers it needs one, that
 is a founder checkpoint, not an addendum here.
@@ -640,10 +833,35 @@ Mechanics forced by the ground truth:
 **The privacy floor is an allow-list of NAMED FIELDS, failing closed** — never a redaction
 pass over a copied object, which would leak every field added upstream later, and never a
 struct-level allow-list, which is a redaction pass wearing an allow-list's clothes.
-Projected: `Title`, `Type`, `Kind`, `Status`, `Levels`, slot timing, slot `locations`, slot
-`pricing`, `Prices`, `Cancellation.at`. **Not** projected: `Summary`, `Cancellation.by` (a
-staff UID), `Cancellation.reason` (teacher free text), `Ext` wholesale, and — the line that
-matters most — **`related` at both the happening level and every slot level**.
+
+**Projected:** `Title`, `Type`, `Kind`, `Status`, `Levels`, slot timing, slot `locations`.
+**Not projected:** `Summary`, `Ext` wholesale, the whole `Cancellation` struct, `Prices`,
+slot `pricing`, and — the line that matters most — **`related` at both the happening level
+and every slot level**.
+
+Two departures from what the design's §6 table allows, both narrowing:
+
+- **`Prices` and slot `pricing` are out of v1.** They are bridge **3**'s (family budget)
+  raw material, and Section B excludes bridge 3. Bridge 1 is *calendar identity*; it does
+  not need money to cross. Projecting a school's fee for a child into a Space that Task 19
+  correctly warns *"everyone in it sees … including an ex-partner or a lodger"* is a
+  disclosure that should arrive **with** the budget bridge and its own consent framing, not
+  ahead of it. Add them there.
+- **`Cancellation.at` is out too, and the design's own allow-list could not have carried
+  it.** `Cancellation.Validate()` requires `By.UID` (`dbo4calendarius/happening_slot.go:17-23`)
+  while the floor denies `by` as a staff UID — so a projected `Cancellation` with `at` and
+  no `by` fails validation. And `HappeningBase` (`happening_base.go:14-29`) has **no other
+  timestamp field** to put it in. So: leave `Cancellation` **nil** (it is `*Cancellation`
+  with `omitempty`, so nil is legal), carry the cancelled *state* in `Status`, and put the
+  cancellation timestamp in the **constructed `ext.<hostModule>` entry** this task already
+  writes for attribution. That entry is built from named values and is the only carrier
+  available.
+
+> **A malformed brief poisons the whole family calendar.** `CalendariusSpaceDbo.Validate()`
+> iterates and validates **every** brief in the map, so one invalid projected entry
+> invalidates the entire family Space's calendarius document — not just the projection.
+> This is why the `Cancellation` question above is a correctness issue and not a
+> presentation one.
 
 Three tests are the deliverable as much as the code is:
 
@@ -680,26 +898,43 @@ empty:
 | occurrence moved or cancelled | must project — calendarius models these as per-date adjustments (`adjustments.go:11-13`, `:32-35` on `CalendarDayDbo`), not materialised instances, so an unprojected cancellation shows a lesson that is not happening |
 | happening cancelled or archived | project the cancellation; **do not silently delete** — a vanished lesson reads as a bug |
 | participant removed / unenrolled | **delete** the projection. Orphan briefs are the default failure mode of every fan-out design |
+| **happening deleted in `S`** | **delete every projection of it, in every home Space.** This row was missing from an earlier revision, and its absence is the orphan-projection path the row above names as the default failure mode: a recurring happening hard-deleted in the school leaves its brief in every family Space **forever**, and Task 7's erasure traversal will never find it — that traversal is keyed on the **window**, not on the projection, so a copy whose source no longer exists is invisible to it |
 | window revoked or suppressed | delete this window's projections; `suppressed` is read from the mirror before every write |
 
-> **Do not hook only the full-overwrite sites.** Section A's third calendarius row is the
-> trap: *occurrence moved or cancelled* and *slot changed* are precisely the **partial**
-> field-path write paths — `happening_cancel.go:109-113`, `happening_cancel_revoke.go:73-79`,
+> **Do not hook only the full-overwrite sites, and do not forget the DELETE sites.**
+> Section A's census row is the trap, twice over.
+>
+> *Occurrence moved or cancelled* and *slot changed* are the **partial** field-path paths —
+> `happening_cancel.go:109-113`, `happening_cancel_revoke.go:73-79`,
 > `slot_delete.go:116-119,125-128`, `happening_slot_update.go:108-111`,
 > `happening_contact_add.go:153-160`, `happening_contact_remove.go:107-115`. A projector
-> hooked at `dal4calendarius/worker.go:90-99` alone will propagate creates and edits and
-> silently miss every cancellation.
+> hooked at `dal4calendarius/worker.go:90-99` alone propagates creates and edits and
+> silently misses every cancellation.
+>
+> *Happening deleted* is the **whole-entry delete** pair, which no earlier revision of this
+> plan named at all:
+>
+> | Site | Code |
+> |---|---|
+> | `facade4calendarius/happening_delete.go:33-34` | `update.ByFieldPath([]string{RecurringHappeningsField, request.HappeningID}, update.DeleteField)` |
+> | `delays4calendarius/happening_delays.go:54` | `update.DeleteByFieldPath(RecurringHappeningsField, happeningID)` |
+>
+> And two whole-brief **writes** the earlier revision also missed:
+> `facade4calendarius/event_happenings.go:508-510` (`syncRecurringEventBrief`, the entire
+> eventus path) and `update_happening_texts.go:61` (lazy-creates an absent brief).
 
 Enumerate the hook points from the code rather than from this list, and add a test that
-fails when a new brief-write site appears unhooked — 16 statements across 12 files is
-already one more file than the design records, and it will grow again.
+fails when a new brief-write **or brief-delete** site appears unhooked — 16 statements
+across 12 files is already two files more than the design records, and it will grow again.
+The test must cover both directions: a projector that propagates every write and no delete
+produces exactly the orphans this task exists to prevent.
 
 ### Task 16: `communitycentrum` — prove the mechanism on a `self` consumer
 
 **Id:** task-16
 **Verifies:** schoolus/family-window#ac:enrolment-appears-on-the-family-calendar
 **Depends-On:** 15
-**Status:** planning
+**Status:** blocked
 **Size:** M
 
 One `self`-relation consumer, end to end, before the mechanism is pointed at a minor's
@@ -711,11 +946,22 @@ relation edge to resolve, no child involved.
 `gametable` is the equally valid alternative. A room or venue **booking** is not: it is
 `HappeningKindBooking`, single by definition, and cannot project at all.
 
-> **This task is in a repo this plan does not own**, and that is the honest statement of
-> the risk rather than a reason to skip it. If the `self` stream does not move, the choice
-> is between blocking Task 17 and proving the mechanism first on a school — which means a
-> minor's data at the largest blast radius. That is a founder call, and it is Open
-> Question 3, not something this plan decides by omission.
+> **Marked `blocked`, because it is — and because it gates nine tasks.** Task 16 sits
+> upstream of 17, 18, 22, 24, 25, 26, 27, 29, 30 and 32: every product surface except 19,
+> 20, 21, 23 and 28. An earlier revision left it `planning` while stating the risk only in
+> prose, which put the plan's largest single scheduling dependency on the board as if it
+> were ready to start.
+>
+> **What blocks it:** `communitycentrum` has no window feature, no `self`-consumer task in
+> either of its plans (`notices-v1`, `venue-booking-journey`), and its only Feature carrying
+> recurring happenings — `room-bound-happenings` — is still `Status: Draft`. Nothing in that
+> repo references the Window model at all (grepped).
+>
+> **What unblocks it:** a `communitycentrum` (or `gametable`) owner accepting the
+> `self`-consumer task, *or* a founder decision to proceed straight to Task 17 and prove the
+> mechanism on a school instead — which means a minor's data at the largest blast radius.
+> That is Open Question 3, and it is a founder call, not something this plan decides by
+> omission.
 
 ### Task 17: `sneat-core-modules` — the `parent` / `guardian` relation, and subject consent
 
@@ -738,10 +984,16 @@ their consent**. Consent is additive — it joins host approval rather than repl
 the invariant and host-side ownership are untouched. Where a `restricted` lock is also set,
 both apply and neither overrides the other.
 
-Read `sneat-club`'s `backend/const4sneatclub/module.go` before starting. Its dual-role
-caveat is the one a schoolus build will get wrong: a parent who also coaches (or teaches)
-**is** a member, gate G1 gives them the whole subtree, and their Window constrains nothing.
-Do not write code or copy implying otherwise.
+Read `sneat-club`'s `backend/const4sneatclub/module.go` (amended by `964dbb5`) before
+starting. Its dual-role caveat is the one thing this plan says a schoolus build will get
+wrong: a parent who also coaches (or teaches) **is** a member, gate G1 gives them the whole
+subtree, and their Window constrains nothing.
+
+**Make it a test, not a "read this first".** Given the plan singles it out as the likely
+error, a note in a task body is the weakest possible enforcement. Assert that a holder who
+is *also* in `spaces/{S}.userIDs` is reported by the authority port as a member — with the
+Window orthogonal to, and not narrowing, that membership — so no surface can be written on
+the assumption that holding a Window implies constrained access.
 
 ### Task 18: `schoolus` — the parent's own surface, read from the mirror
 
@@ -760,16 +1012,23 @@ the Feature implies: only the **detail** reads (Task 24) leave the convention. T
 index surface stays on it.
 
 The surface must not disclose the existence of any other student — through search, counts,
-empty states, or the difference between "not found" and "not permitted". Until Task 27
-lands the pin bump, the surface renders `NotBuiltYetPageComponent`
-(`not-built-yet-page.component.ts:91`) with honest copy: no fixtures, no seeded parent, no
-demo child.
+empty states, or the difference between "not found" and "not permitted".
+
+> **Auto-deploy, so the stub is what users see.** `.github/workflows/deploy-landings.yml`
+> fires on `push` to `main` filtered to `landings/**`, `apps/**`, `libs/**` and ships to
+> Cloudflare. Until Task 27's hop 5 lands, this surface renders
+> `NotBuiltYetPageComponent` with honest copy — no fixtures, no seeded parent, no demo
+> child. **Task 32 removes it**; this task must not.
+
+The component is
+`libs/extensions/schoolus/ui/src/lib/pages/not-built-yet/not-built-yet-page.component.ts:91`,
+already routed for `schedule`.
 
 ### Task 19: `schoolus` — the projection-target chooser, in the school's own branding
 
 **Id:** task-19
 **Verifies:** schoolus/family-window#ac:target-is-chosen-in-the-school-branded-surface
-**Depends-On:** 9
+**Depends-On:** 9, 17
 **Status:** planning
 **Size:** M
 
@@ -787,7 +1046,11 @@ Requirements that are easy to skip and are the point:
 
 - **Both** the family and the personal Space are offered. Every user has both, so a target
   always exists — but it MUST NOT be picked silently. Do not default to
-  `GetFamilySpaceID`, which returns the *first* family Space.
+  `GetFamilySpaceID`: it delegates to `GetFirstSpaceBriefBySpaceType`
+  (`userus/dbo4userus/user_dbo.go:118`, `:157`), which **iterates a Go map**, so "the first
+  family Space" is not merely wrong for a separated parent or a grandparent — it is not
+  even *deterministic across runs*. A silent default here would send the same parent's
+  child to different Spaces on different days.
 - **The members of the target Space are shown before the choice is confirmed.** A
   projection lands in a Space, not an inbox: everyone in it sees the child's schedule and
   the school's prices, including an ex-partner or a lodger. Disclose that in plain language
@@ -796,7 +1059,14 @@ Requirements that are easy to skip and are the point:
 - On Path B there is nothing to ask — the family enrolled *from* a Space and the link names
   it. Do not build a chooser there.
 
-### Task 20: `schoolus` — pending enrolments do not project
+> **Auto-deploy, so the stub is what users see.** `.github/workflows/deploy-landings.yml`
+> fires on `push` to `main` filtered to `landings/**`, `apps/**`, `libs/**` and ships to
+> Cloudflare. Until Task 27's hop 5 lands, this surface renders
+> `NotBuiltYetPageComponent` with honest copy — no fixtures, no seeded parent, no demo
+> child. **Task 32 removes it**; this task must not.
+
+
+### Task 20: `calendarius` — only *confirmed* participation projects
 
 **Id:** task-20
 **Verifies:** schoolus/family-window#ac:pending-enrolment-does-not-project
@@ -804,23 +1074,41 @@ Requirements that are easy to skip and are the point:
 **Status:** planning
 **Size:** S
 
+**The repo is `calendarius`, not `schoolus`** — an earlier revision put it in the wrong
+one. The behaviour is a branch in the projector (Task 14), which is calendarius code;
+schoolus has no say in it and, as Section A records, **no Go dependency on calendarius at
+all**.
+
 The whole of the enrolment handshake, and no more of it: **the projector keys on confirmed
 participation only.** A pending enrolment — awaiting approval under the school's policy —
-projects nothing; when a human approves it, it appears.
+projects nothing; when a human approves it, it appears. Projecting a pending enrolment
+would put a class on a family's calendar that their child did not get into.
 
-Small, and separate, because it is the one thing this Feature consumes from the
-enrolment-policy capability and the one thing a reviewer must be able to check in
-isolation. Everything else about policy — eligibility constraints, where date of birth comes
-from, how a refusal is worded — belongs to the Reservation model and is
+**Name the signal before writing the branch — there is no shipped one.**
+`WithConfirmationMode` is *"stored and read by nothing"* (`grep 'ConfirmationMode =='` →
+zero hits, repo-wide and fleet-wide), and it is a **mode**, not a per-participant state:
+even enforced, it would say how a happening admits people, not whether *this* participant
+is confirmed. So this task's first deliverable is the mechanism — a per-participant
+confirmed/pending state on the happening's participation edge — and it is a change to the
+Reservation model's territory, not something to invent locally. Raise it there — as a
+change to `RESERVATION-MODEL.md`, the way `room-hire-and-enrolment-policy#REQ:mechanism-is-platform`
+requires — rather than adding a fifth confirmation concept to a fleet that already has
+four. This is Open Question 2.
+
+Until that signal exists the projector must **fail closed**: no participation state means
+no projection, never an optimistic one. That is testable today and is this task's floor.
+
+Everything else about policy — eligibility constraints, where date of birth comes from, how
+a refusal is worded — belongs to the Reservation model and is
 [room-hire-and-enrolment-policy](../features/schoolus/room-hire-and-enrolment-policy/README.md)'s,
-not this plan's. See Open Question 2 for the boundary question that raises.
+not this plan's.
 
 ### Task 21: `schoolus` — enrol from your own family Space
 
 **Id:** task-21
 **Verifies:** schoolus/family-window#ac:family-asserted-link-is-not-authority
-**Depends-On:** 11, 19
-**Status:** planning
+**Depends-On:** 11, 19, 31
+**Status:** blocked
 **Size:** M
 
 Path B's surface: a family already on Sneat enrols their child at the school without
@@ -839,6 +1127,13 @@ Honest states are the substance here, not the polish:
 - a request that falls back to approval says **so, and why**, in words a parent
   understands — including the sibling case, which is the one that will be reported as a bug;
 - a refusal never distinguishes "no such student" from "not your student".
+
+> **Auto-deploy, so the stub is what users see.** `.github/workflows/deploy-landings.yml`
+> fires on `push` to `main` filtered to `landings/**`, `apps/**`, `libs/**` and ships to
+> Cloudflare. Until Task 27's hop 5 lands, this surface renders
+> `NotBuiltYetPageComponent` with honest copy — no fixtures, no seeded parent, no demo
+> child. **Task 32 removes it**; this task must not.
+
 
 ### Task 22: `schoolus` — the two revocations, as two controls
 
@@ -862,6 +1157,13 @@ Only the window's **holder** — one specific contact — and the school's staff
 either. Another adult in the same family Space is refused both, and the child's lessons
 stay on the calendar. That is this task's AC, and it is a test, not a disabled button:
 the refusal must hold at the server.
+
+> **Auto-deploy, so the stub is what users see.** `.github/workflows/deploy-landings.yml`
+> fires on `push` to `main` filtered to `landings/**`, `apps/**`, `libs/**` and ships to
+> Cloudflare. Until Task 27's hop 5 lands, this surface renders
+> `NotBuiltYetPageComponent` with honest copy — no fixtures, no seeded parent, no demo
+> child. **Task 32 removes it**; this task must not.
+
 
 ### Task 23: `schoolus` — the staff side: grant, revoke, the lock and its per-holder review
 
@@ -892,6 +1194,13 @@ share their child's calendar — including lessons already projected into their 
 Space — from their own Space, with no school involvement, and the lock cannot reach it. A
 school enforcing a court order has restricted **its own** disclosures. Say that where staff
 set the lock; do not let the UI make a promise the platform cannot keep.
+
+> **Auto-deploy, so the stub is what users see.** `.github/workflows/deploy-landings.yml`
+> fires on `push` to `main` filtered to `landings/**`, `apps/**`, `libs/**` and ships to
+> Cloudflare. Until Task 27's hop 5 lands, this surface renders
+> `NotBuiltYetPageComponent` with honest copy — no fixtures, no seeded parent, no demo
+> child. **Task 32 removes it**; this task must not.
+
 
 ### Task 24: `schoolus` — the one scoped read endpoint that has a store behind it
 
@@ -936,7 +1245,7 @@ bump in Task 27.
 **Verifies:** schoolus/family-window#ac:teacher-card-carries-professional-fields-only
 **Depends-On:** 10, 17
 **Status:** planning
-**Size:** M
+**Size:** L
 
 The one place this design deliberately **forks** person data, against the platform's
 "reference, never fork" discipline, justified by what a family actually needs: the teacher
@@ -946,11 +1255,14 @@ child leaves. Nothing else in this plan forks a record and nothing else should.
 Nothing copies a contact between Spaces today (Section A) — this is genuinely new code over
 existing carriers (`WithMultiSpaceContacts`, `SetContactBrief`, `AddContact`).
 
-**The allow-list is the platform's §4c and is not restated here.** An earlier draft of the
-Feature listed six denied fields where §4c denies eleven, and a reader working from the
-short list would have concluded the missing five were permitted — that is the drift the
-Feature's Summary promises not to introduce, and this plan will not reintroduce it in a task
-body. Implement against §4c. **One rule is repeated because a reviewer must be able to check
+**The allow-list is the platform's §4c and is not restated here.** The Feature's own text
+justifies that with a "six versus eleven" comparison; **the arithmetic does not hold** —
+§4c's *Never copied* column is **8 rows naming 18 fields** (`DoB`; `Gender`; personal
+mobile / personal email / `Address` / `VATNumber`; `WithUserID` / `AccountsOfUser`;
+`RolesField`; `WithOptionalRelatedAs`; `WithGroupIDs` / `Joined` / `InvitesCount` /
+`ParentID`; `AgeGroup` / `PetKind` / `Status` / `WithUpdatedAndVersion`). The **conclusion**
+survives the correction and is why this task body restates nothing: a short list in a
+consumer document reads as permission for everything it omits. Implement against §4c. **One rule is repeated because a reviewer must be able to check
 it without leaving this document: the teacher's `userID` and `AccountsOfUser` never cross,
 under any circumstances.** A copy is a card, not a handle on a person's account.
 
@@ -970,6 +1282,26 @@ copies went, and a teacher's erasure request has to reach every family that ever
 a third party who never chose any of those Spaces. Do not reach for a cross-space collection
 group query instead: the host-side list is what §4c argues for, and it avoids a privileged
 read across every tenant's contacts.
+
+**Four things are undefined and an implementer cannot start without them.** They are named
+here rather than left to be discovered, because nothing is inherited — `CopyContact` greps
+to zero across `contactus`, `sneat-ext-contracts` and `sneat-core-modules`:
+
+1. **The copy's id in `F`.** Deterministic from `(teacherContactID, hostSpaceID)` keeps the
+   copy idempotent across re-syncs; a generated id needs the host-side list to be the only
+   way back. Pick one and say why.
+2. **Collision with a contact the family already holds** for that person — the piano
+   teacher who is also a neighbour. Merge, skip, or create a second card? Silently merging
+   would let school-controlled fields overwrite the family's own record.
+3. **What "frozen" means concretely** (Task 26 depends on this answer): a flag on the copy,
+   a cleared `source` link, or a detached record. A cleared link loses the erasure trail; a
+   flag keeps it and must then be honoured by every sync path.
+4. **What triggers the copy** — the window grant, the enrolment, or per teacher of each
+   class the child attends. The third is what `#ac:teacher-card-carries-professional-fields-only`
+   implies (*"a teacher who also teaches two other classes"*), and it is the most work.
+
+This task is **L**, not M: it is three deliverables — the cross-space copy mechanism, the
+school's per-teacher tier configuration surface, and the durable host-side copy list.
 
 ### Task 26: `contactus` — the teacher card's sync, and the two triggers that stop it
 
@@ -1004,33 +1336,49 @@ When either ends, syncing stops and the card **remains**, frozen, as an ordinary
 contact the family may keep or delete. Revocation and unenrolment stop the sync too, and
 leave the copy in place for the same reason.
 
-### Task 27: `sneat-go` — the pin bump that activates any of this in production
+### Task 27: The five-hop release wave, ending in a `sneat-go` pin bump
 
 **Id:** task-27
 **Verifies:** schoolus/family-window#ac:enrolment-appears-on-the-family-calendar
 **Depends-On:** 7, 15, 24, 26
 **Status:** blocked
-**Size:** S
+**Size:** M
 
-**Read this before assuming a batch exists for this work.** `sneat-go` PR **#1038** is open
-and founder-approved (*"1 - approved"*, 2026-09-02), with `autoMergeRequest: null` and
-`mergeStateStatus: BLOCKED` — it lands by a deliberate merge action. It bumps
-`sneat-core-modules` v0.65.17 → v0.69.4, `contactus/backend` v0.1.14 → v0.3.0 and
-`calendarius/backend` v0.6.5 → v0.8.2. Those are **delivery step 1's** fixes. It contains
-**no window code**, because none exists yet, and its diff does **not touch the
-`schoolus/backend` pin** at all — verified against the PR diff, not its description.
+**This is not "the pin bump", and an earlier revision of this plan called it that.** Naming
+every task's repo while hiding the *version*-level chain inside a task body is the Summary's
+own warned-against failure, one layer down. Reaching a deployed `sneat-go` takes **five
+hops**, provider-first, each one *bump the provider pin, then cut a tag*, with nothing
+downstream compiling until the hop before it lands. Section F is the map; this task walks it.
 
-So this plan's backend lands at the **next** batch after #1038, and this task is that batch:
-the core-modules tag carrying `windowus`, the calendarius tag carrying the projector, the
-contactus tag carrying the teacher card and its sync, and the `schoolus/backend` tag
-carrying the scoped endpoint. It is **user-gated** in the same way #1038 is; do not merge it
-as a consequence of finishing Task 26.
+| # | Repo | Carries | Tag to cut | Manual? |
+|---|---|---|---|---|
+| 1 | `sneat-ext-contracts` | Task 5's field on `briefs4contactus.ContactBrief` | `contactus/vX` (latest today `contactus/v0.12.7`) | **yes** |
+| 2 | `sneat-core-modules` | Tasks 3–12, 17 — bump to hop 1 first | `vX` (latest `v0.69.4`) | **yes** |
+| 3a | `calendarius/backend` | Tasks 14–15 — bump to hop 2 first | `backend/vX` (latest `backend/v0.8.2`) | **yes** |
+| 3b | `contactus/backend` | Tasks 10, 25, 26 — bump to hop 2 first | `backend/vX` (latest `backend/v0.3.0`) | **yes** |
+| 4 | `schoolus/backend` | Task 24 — bump to hop 2 first (it pins `v0.68.1` today, `backend/go.mod:10`, and has **no** Go dependency on contactus or calendarius) | `backend/vX` | **no — automatic** |
+| 5 | `sneat-go` | all of the above, moved together | — | **yes, and user-gated** |
 
-Until it lands, every frontend surface in Tasks 18–23 ships the honest-unavailable state,
-and **no window surface is released to production**. That gate is not this task's alone: the
-deployed fleet still has read gate 2 open until **#1038 itself merges**, so a window surface
-released before that would ship precisely the false containment story the design exists to
-prevent. Two batches, in order, and neither is this stream's to force.
+Hops 3a and 3b are independent of each other and may run in parallel. Hop 4's tag is **not**
+a manual step: `schoolus/.github/workflows/backend-ci.yml:64-73` delegates to `strongo/cicd`
+with `tag_prefix: backend/v`, so merging to `main` cuts it — do not hand-tag it. Record the
+tag each hop actually emits in this task's body as it lands, so hop 5's `go.mod` edit is a
+transcription rather than a search.
+
+**Delivery step 1 is already deployed and this is the *second* batch, not the first.**
+`sneat-go` PR #1038 merged at 2026-09-02T15:15:06Z (`dd6af4b5`) and Cloud Run deployed it at
+15:34:12Z, so production already pins `sneat-core-modules v0.69.4` (`go.mod:103`),
+`contactus/backend v0.3.0` (`:84`) and `calendarius/backend v0.8.2` (`:78`), with
+`schoolus/backend v0.1.3` (`:100`) untouched. That batch carried **no window code**, because
+none existed.
+
+Hop 5 needs no route wiring — `sneat-go`'s `pkg/modules/schoolus/module.go:18` already calls
+schoolus's `RegisterHttpRoutes` wholesale — so it is a `go.mod` change and nothing else. It
+is **user-gated** exactly as #1038 was; do not merge it as a consequence of finishing Task 26.
+
+Until hop 5 lands *and Cloud Run reports success*, every surface in Tasks 18–23 stays on its
+honest-unavailable state. **Task 32 is what turns that off**, and nothing else in this plan
+does.
 
 ### Task 28: `schoolus` — funnel instrumentation for bridge 1
 
@@ -1042,8 +1390,8 @@ prevent. Two batches, in order, and neither is this stream's to force.
 
 Emit `funnel_bridge_offered` and `funnel_bridge_taken` at the points and with the parameters
 Section E defines, through the existing `AnalyticsService` token
-(`sneat-libs/libs/core/src/lib/analytics.interface.ts:14-31`) — no new transport, no second
-taxonomy.
+(`sneat-libs/libs/core/src/lib/analytics.interface.ts:32-34`, over `IAnalyticsService` at
+`:14-30`) — no new transport, no second taxonomy.
 
 The doctrine's bar is that **every bridge is instrumented from the day it ships**, and this
 is bridge 1 of nine. The names put the stage in the event and the channel in a parameter
@@ -1102,11 +1450,90 @@ Spec truth, and it is real work rather than bookkeeping:
 - **Update the funnel map row** for `FC-school-portal-calendarius-01` from *planned* to
   built, in `backstage`, with the instrumentation Task 28 actually emitted and the
   `retained` gap stated rather than glossed.
+- **Put the event-name convention where the other eight bridges will find it.** Section E
+  names three fleet-wide events, and recording them only in a `schoolus` plan guarantees
+  bridge 2 invents its own. Add them to
+  `backstage/docs/standards/funnel-channels-format.md`, which today defines the record
+  format and the `offered → taken → retained` discipline but **no event-name strings**.
+- **Record the `REQ:teacher-scope` waiver in the repo that owns the REQ.** Section B's
+  waiver is correct in substance but filed in the wrong place: it is **not** a schoolus REQ
+  — it is `school-portal/roles-permissions#REQ:teacher-scope`, defined in **backstage** at
+  `spec/features/school-portal/roles-permissions/README.md:63` and only *referenced* from
+  here (`spec/README.md:46`, `spec/decisions/0001-…`). A waiver recorded only in a
+  consumer's plan is a waiver the owning Feature never learns about.
 - **Resolve the cross-reference with
   [room-hire-and-enrolment-policy](../features/schoolus/room-hire-and-enrolment-policy/README.md)**
   — see Open Question 2. Whichever way it goes, one of the two Features is currently
   stating something the other contradicts, and that is not a documentation problem for
   long.
+
+### Task 31: `schoolus` — correct the room-hire Feature's stale caller→subject claim
+
+**Id:** task-31
+**Verifies:** schoolus/family-window#ac:family-enrols-from-their-own-space
+**Depends-On:** —
+**Status:** planning
+**Size:** S
+
+A small spec edit that must land **before Task 21**, because Task 21 builds the surface the
+stale text says cannot exist.
+
+An earlier revision of this plan filed this as an open question and said it "blocks Task 21
+squarely" — while leaving Task 21 `planning` with no edge to anything that resolves it, and
+scheduling the resolution in the final task. Worse, it treated a **ratified** founder
+decision as open. Platform OQ6 was ratified on 2026-09-02 and is recorded verbatim in the
+design this plan implements (`WINDOW-MODEL.md:577-581`, the founder's *"both scenarios. But
+2nd should not involve codes…"*, and `:587-591`, *"**Path B — family-initiated** (ratified
+now)"*), and again in `RESERVATION-MODEL.md`. So
+`family-window#REQ:family-initiated-enrollment` **is current** and the room-hire text is the
+stale one. There is no question to answer — only an edit to make.
+
+In `spec/features/schoolus/room-hire-and-enrolment-policy/README.md`:
+
+- **Not Doing (`:251-258`)** — re-scope the bullet. *"the caller→subject link is still open,
+  because `guardian` is not a contactus role. Until it is answered, enrolments here are
+  entered by staff. That is now true for **every** consumer"* becomes: the caller→subject
+  link **is** answered for the window path by `family-window#REQ:family-initiated-enrollment`
+  and `WINDOW-MODEL.md` §3b (OQ6, ratified 2026-09-02 — both directions, contact linking not
+  codes); **room hire** enrolments stay staff-entered because a hall hirer has no subject
+  relation to establish.
+- **Architecture & Dependencies (`:238`)** — soften *"Not the Window model, and deliberately
+  not dependent on it"* to: independent **for room hire**; the family-enrolment path depends
+  on the Window model's Path B, and Path B's confirmation rides this model's
+  `confirmationMode`. *(Note for accuracy: this passage is in Architecture, not Not Doing —
+  an earlier revision of this plan attributed it to the latter.)*
+
+Move the Feature through `specscore feature change-status` if its status requires it; never
+hand-edit a Status line.
+
+### Task 32: `schoolus` — turn the honest-unavailable state off, and prove the anchor
+
+**Id:** task-32
+**Verifies:** schoolus/family-window#ac:enrolment-appears-on-the-family-calendar
+**Depends-On:** 27
+**Status:** planning
+**Size:** M
+
+**Nothing else in this plan ever removes the stub.** An earlier revision installed
+`NotBuiltYetPageComponent` on six surfaces and then ended with unit tests and a spec pass —
+so, followed literally, it shipped six permanently-stubbed parent- and staff-facing surfaces
+and never demonstrated `#ac:enrolment-appears-on-the-family-calendar`, *"the anchor
+requirement"*, end to end.
+
+That is not a staging concern. `.github/workflows/deploy-landings.yml` triggers on
+`push: branches: [main]` filtered to `landings/**`, `apps/**`, `libs/**` and deploys to
+Cloudflare via `sneat-co/cicd`'s `cf-deploy.yml`. **Every frontend task in this plan
+auto-ships to production on merge.** The stub is what users see.
+
+Acceptance: each of the six window surfaces (Tasks 18, 19, 21, 22, 23 and the parent's
+detail read from Task 24) renders **live data against the deployed pin**, and
+**no `NotBuiltYetPageComponent` remains on any window route** — asserted by a test over the
+route table, not by a walkthrough. Then walk the anchor once, for real: confirm a student
+onto a weekly lesson in a school Space and see it appear on the nominated family Space's
+calendar, attributed to the school, carrying its source back-ref.
+
+Task 29's anonymous smoke walk cannot substitute. It proves a route resolves without an
+`NG0xxx`; it is equally green whether the surface is live or stubbed.
 
 ## Deferred AC Coverage
 
@@ -1125,28 +1552,38 @@ Spec truth, and it is real work rather than bookkeeping:
 Ranked. The first three are the ones that can change what gets built; the rest are recorded
 so they are not rediscovered.
 
-1. **The design's calendarius write-site census miscounts its own table, and its line
-   numbers have drifted.** `WINDOW-MODEL.md` says "16 write statements … across 10 files";
-   the table immediately below it enumerates **12** distinct files, and `origin/main`
-   confirms 12. Several cited line numbers have moved since `backend/v0.6.18`
-   (`happening_create.go:128-129` → `:142-143`; `happening_contact_add.go:146-154` →
-   `:153-160`). The statement count held and the design's **conclusion** — that a projector
-   hooked only at the full-overwrite sites misses every cancellation — stands unchanged. But
-   a build agent taking the hook points from the prose rather than from the code will work
-   from a wrong file count and stale offsets. *(engineering — correct the census in
-   `WINDOW-MODEL.md` while Task 15 is open; do not let Task 15 depend on it being correct.)*
+1. **The design's calendarius write-site census miscounts its own table, its line numbers
+   have drifted, and it omits the delete paths.** `WINDOW-MODEL.md:252` says "16 write
+   statements … across 10 files"; the table at `:254-258` enumerates **12** distinct files,
+   and `origin/main` (`1d5e121` = `backend/v0.8.2`) confirms 12. Line numbers have moved
+   since `backend/v0.6.18` — `happening_create.go`'s write is at `:156-157`, not `:128-129`.
+   The statement count held and the design's **conclusion** stands. Two things do not: an
+   earlier revision of *this* plan "corrected" `happening_create.go` to `:142-143`, which is
+   also wrong (that is a commented-out `panic` and a `tx.Insert`) — the correction is now
+   `:156-157`; and neither the design nor that revision treated the **two whole-entry
+   delete** sites as lifecycle hooks, which is what Task 15's new *happening deleted* row
+   exists for. *(engineering — correct the census in `WINDOW-MODEL.md` while Task 15 is
+   open; do not let Task 15 depend on it being correct.)*
 
-2. **Two Features in this repo disagree about whether a family may enrol their own child.**
-   `family-window#REQ:family-initiated-enrollment` requires it, and §3b specifies the
-   mechanism. `room-hire-and-enrolment-policy` says the opposite in its Not Doing:
-   *"Deciding how a non-member's right to act for a subject is established … the caller→subject
-   link is still open … Until it is answered, enrolments here are entered by staff"*, and it
-   states it is *"deliberately not dependent"* on the Window model. Both cannot be current.
-   The Window model appears to be the answer that room-hire defers to, and Path B's
-   confirmation explicitly rides enrolment's own `confirmationMode` — which is the
-   Reservation model's field. So the dependency exists in one direction at least. *(architecture
-   — needs a decision naming which document is authoritative, and an amendment to the other.
-   Blocks nothing before Task 20, and blocks Task 21 squarely.)*
+2. **What signal tells the projector that one participant is confirmed?** *(engineering —
+   blocks Task 20's branch, not its fail-closed floor.)* `WithConfirmationMode` is a
+   **happening-level mode** that nothing reads; it says how a happening admits people, not
+   whether *this* participant got in. Nothing in `calendarius` carries a per-participant
+   confirmed/pending state today. Task 20 fails closed without it, which is correct and
+   testable, but the branch the AC describes needs the state to exist — and it belongs to
+   the Reservation model rather than to this plan.
+
+   *This replaces an earlier Open Question 2 that was withdrawn rather than answered.* That
+   question claimed `family-window` and `room-hire-and-enrolment-policy` "contradict each
+   other" about whether a family may enrol their own child, and treated it as open. **It was
+   not open**: the founder ratified platform OQ6 on 2026-09-02 — both grant directions,
+   family path by contact linking, not codes — recorded verbatim at `WINDOW-MODEL.md:577-581`
+   and `:587-591`, and again in `RESERVATION-MODEL.md`. So
+   `family-window#REQ:family-initiated-enrollment` is **current** and the room-hire text is
+   **stale**. There was never a decision to take, only an edit to make, and it is now
+   **Task 31** — which lands before Task 21 and which Task 21 depends on. The earlier
+   question also misattributed room-hire's *"deliberately not dependent"* passage to its
+   Not Doing; it is in Architecture & Dependencies (`:238`).
 
 3. **Does schoolus wait for a `self` consumer to prove the mechanism?** The delivery order
    puts a `self` product first, for a good reason: smallest blast radius, no relation edge,
@@ -1181,6 +1618,23 @@ so they are not rediscovered.
    grants no access, but it lets staff infer that two students share a household. Platform
    Open Question 5 — *probably* acceptable, and it should be a decision rather than an
    accident.
+
+9. **Is a deterministic `windowID` an acceptable existence leak?** Section D keeps it —
+   re-grant idempotence needs it, and it discloses a *relationship*, not a safeguarding
+   status — while moving the subject-state document to an unguessable id because that one
+   discloses the lock. Both judgements rest on the platform oracle
+   (`firestore.rules:4`) still being open. If the security lane closes it, neither
+   compensation is needed; if it stays open, the relationship leak deserves a founder
+   sign-off rather than this plan's assumption. *(security — does not block Task 3, which
+   is safe either way.)*
+
+10. **Two carried items that are not this plan's defects but sit in its path.**
+    `RESERVATION-MODEL.md` §9 cites *"`WINDOW-MODEL.md`, §10"*, which does not exist — that
+    document's highest section is §9 — so a reader chasing the enrolment↔window boundary
+    lands nowhere. And the security programme's two residual `calendarius` findings (the
+    `create_happening` nil-deref and the `NewItemRefSameSpace` panic, both addressed in
+    `backend/v0.8.2` = `1d5e121`) sit in the repo Tasks 14, 15 and 20 will work in; whoever
+    picks those up should read them first rather than rediscover them.
 
 ---
 *This document follows the https://specscore.md/plan-specification*
