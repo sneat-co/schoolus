@@ -9,15 +9,16 @@ status: Draft
 **Status:** Draft
 **Date:** 2026-09-02
 **Owner:** alex
-**Source Ideas:** —
+**Source Ideas:** [school-portal](https://github.com/sneat-co/backstage/blob/main/spec/ideas/school-portal.md)
 **Supersedes:** —
 
 ## Summary
 
 The inside of a school: a **school overview page** and a **side menu** of five items —
 Teachers, Students, Parents, Groups, Schedule. Both are ports of the `sneat-club`
-mechanism, including the test that stops the menu and the router drifting apart. A
-Group's own menu drops the Groups entry, exactly as a team's drops Teams.
+mechanism, including the test that stops the menu and the router drifting apart. The
+menu is the same five items everywhere, because a school has no child Spaces to be
+inside of.
 
 ## Problem
 
@@ -59,7 +60,7 @@ The school menu MUST contain exactly these items, in this order:
 | Teachers | `teachers` | The staff roster. A music school's teachers are its cost base and its timetable constraint; the owner needs the list to invite them and to assign lessons. |
 | Students | `students` | The enrolled learners. The single most-consulted list in the segment — who is on the books. |
 | Parents | `parents` | The paying and contactable party for the many under-18 learners a music or language school teaches. Distinct from Students because the contact details differ and the person differs. |
-| Groups | `groups` | Ensembles, choirs and language levels — the named cohorts lessons are taught to. See [Decision 0002](../../../decisions/0002-groups-are-child-spaces.md). |
+| Groups | `groups` | Ensembles, choirs and language levels — the named cohorts lessons are taught to, as groupings of the school's own contacts. See [Decision 0002](../../../decisions/0002-groups-are-school-level-groupings.md). |
 | Schedule | `schedule` | The weekly lesson grid. The segment's other daily artefact alongside the student list. |
 
 Rooms MUST NOT appear in v1: a room would be an Assetus `dwelling` asset, Assetus is
@@ -67,11 +68,13 @@ not a dependency of this app, and a typical music or language school runs two to
 rooms that the schedule already names in free text. Adding a Rooms surface would mean
 adding an extension dependency to manage a list most such schools keep in their head.
 
-#### REQ: group-menu-drops-groups
+#### REQ: menu-does-not-branch-on-space
 
-When the active Space is a **child** Space (a Group), the menu MUST omit the Groups
-item, since depth is capped at one and a Group has no sub-groups — the port of
-`clubMenuItemsFor(isChildSpace)`.
+The school menu MUST be the same five items for every Space this app renders. It MUST
+NOT carry a child-Space variant: a Group is a grouping of the school's own contacts and
+has no Space of its own, so `sneat-club`'s `clubMenuItemsFor(isChildSpace)` has nothing
+to switch on here and MUST NOT be ported. See
+[Decision 0002](../../../decisions/0002-groups-are-school-level-groupings.md).
 
 ### The overview page is a real landing, not a placeholder
 
@@ -80,10 +83,9 @@ item, since depth is capped at one and a Group has no sub-groups — the port of
 The space-scoped landing at `/space/:spaceType/:spaceID/` MUST replace the current
 placeholder with a school overview showing the school's title and, as cards, entry
 points into the menu surfaces with live counts where a count is already being read
-(for example the number of groups). On a **Group** Space it MUST instead show that
-group's roster and a link up to the parent school, mirroring `club-page.component.ts`.
-Below the `lg` breakpoint it MUST render a menu card built from the same menu array,
-so the side menu's contents are reachable when the split pane is collapsed.
+(for example the number of groups). Below the `lg` breakpoint it MUST render a menu
+card built from the same menu array, so the side menu's contents are reachable when
+the split pane is collapsed.
 
 The page MUST NOT display a count, a chart or a summary for any capability that does
 not exist; an absent capability is absent from the page.
@@ -104,12 +106,12 @@ not exist; an absent capability is absent from the page.
 **When** the side menu renders
 **Then** it shows Teachers, Students, Parents, Groups and Schedule, each navigating to its space-scoped route, and shows no item for a capability the product does not have.
 
-### AC: group-space-hides-groups-item (verifies REQ:group-menu-drops-groups)
+### AC: menu-has-no-child-space-variant (verifies REQ:menu-does-not-branch-on-space)
 
-**Scenario:** a Group does not offer sub-groups
-**Given** a child Space representing a Group
-**When** its side menu renders
-**Then** the Groups item is absent while the other four items remain.
+**Scenario:** the menu does not branch on the Space
+**Given** the exported school menu array and the menu component
+**When** they are inspected
+**Then** there is one menu array with five items and no `…For(isChildSpace)`-style helper, no menu item is conditional on the Space's type or on a parent Space, and no route in the app renders a Groups surface scoped to anything but the school.
 
 ### AC: overview-replaces-placeholder (verifies REQ:school-overview)
 
@@ -134,8 +136,10 @@ not exist; an absent capability is absent from the page.
 - **Shell wiring already in place** — `apps/schoolus-app/src/app/space/schoolus-space.routes.ts`
   already mounts the menu component into the named `menu` outlet and provides
   `SpaceComponentBaseParams`; no shell change is needed.
-- **Space types** — a school is `company`, a Group is `team`, so the child check is
-  on the resolved space type/parent rather than on a hardcoded single type.
+- **Space types** — a school is a `company` Space and that is the only Space this app
+  renders. A Group is not a Space (Decision 0002), so no space-type or parent-Space
+  branch exists in the menu or the overview. The `sneat-club` blueprint's
+  `$isTeam` / `$parentSpaceID` computeds are deliberately **not** ported.
 - **CI** — every new route MUST be added to the `ROUTES` array in
   `apps/schoolus-app-e2e/src/prod-smoke.spec.ts`, which walks each route in a real
   production bundle and fails on any `NG0xxx` runtime error. This gate exists because
@@ -145,12 +149,22 @@ not exist; an absent capability is absent from the page.
 ## Not Doing
 
 - **A Rooms surface** — justified above; revisit if a pilot school asks for it, at
-  which point it is an Assetus `dwelling` list, as NoticeBoard models it.
+  which point it is an Assetus `dwelling` list, as NoticeBoard models it. Note the
+  founder direction recorded in the [v1 plan](../../../plans/music-language-school-v1.md)'s
+  Section B: renting rooms out is committed later and reuses the shared venue-booking
+  capability `communitycentrum` is designing, so a Rooms surface here should arrive as
+  a consumer of that capability rather than as a schoolus-local asset list.
 - **A dashboard with metrics** — attendance rates and unpaid-fee counts need
   capabilities v1 does not have; an empty statistics row is exactly the dishonesty
   this tree is correcting.
 - **Per-role menus** — v1 has one audience (staff), so the menu does not branch on
   role. Role-scoped navigation arrives with the portals.
+- **A child-Space menu variant** — this Feature's first draft carried
+  `REQ:group-menu-drops-groups`, the port of `clubMenuItemsFor(isChildSpace)`. It was
+  removed when [Decision 0002](../../../decisions/0002-groups-are-school-level-groupings.md)
+  was reworked: a Group is no longer a Space, so there is no child Space for the menu
+  to detect and nothing to hide. Recorded rather than silently dropped, because the
+  `sneat-club` blueprint still has it and a porter will reach for it.
 
 ## Open Questions
 

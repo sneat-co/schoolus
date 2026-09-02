@@ -9,7 +9,7 @@ status: Draft
 **Status:** Draft
 **Date:** 2026-09-02
 **Owner:** alex
-**Source Ideas:** —
+**Source Ideas:** [school-portal](https://github.com/sneat-co/backstage/blob/main/spec/ideas/school-portal.md)
 **Supersedes:** —
 
 ## Summary
@@ -20,9 +20,9 @@ It covers the two named beachhead segments. A school is already a Sneat
 `company` Space carrying the `schoolus` module marker, registered through the live
 unified `/register` wizard. This Feature tree specifies what the *inside* of that
 Space becomes: a school overview and side menu, Teachers / Students / Parents as
-role-filtered contact lists, Groups as child Spaces, a weekly Schedule read from
-Calendarius, staff invites over Invitus, and landing copy that stops claiming what
-does not exist.
+role-filtered contact lists, Groups as tags on the school's own contacts, a weekly
+Schedule read from Calendarius, staff invites over Invitus, and landing copy that
+stops claiming what does not exist.
 
 Every surface here is a **port of a mechanism already running in production in
 `sneat-club`**, not a new invention. The child Features name the exact source files.
@@ -34,9 +34,9 @@ a platform fact and is recorded in
 
 | Child | Description |
 |---|---|
-| [school-navigation](school-navigation/README.md) | The school overview page and the six-item side menu, ported from `club-menu-items.ts` with the route-coverage test that keeps them honest. |
+| [school-navigation](school-navigation/README.md) | The school overview page and the five-item side menu, ported from `club-menu-items.ts` with the route-coverage test that keeps them honest. |
 | [school-people](school-people/README.md) | Teachers, Students and Parents as ONE contacts component filtered by route `data`, over `CONTACTUS_SPACE_SERVICE`. |
-| [school-groups](school-groups/README.md) | A Group (music ensemble, language level) as a child Space of type `team`, relabelled "Group" in the UI — no new space type. |
+| [school-groups](school-groups/README.md) | A Group (music ensemble, language level) as a named grouping of the school's own contacts — one canonical record per person, no child Space, no new space type. |
 | [school-schedule](school-schedule/README.md) | The weekly lesson schedule as a read-only surface over Calendarius recurring happenings, with an honest empty state. |
 | [staff-invites](staff-invites/README.md) | Inviting a teacher or administrator over the Invitus chain, reusing the shared contactus invite and join pages. |
 | [school-landing](school-landing/README.md) | Landing copy sharpened for music and language schools, and corrected so no unbuilt capability is marked "Live now". |
@@ -106,9 +106,24 @@ Each surface MUST be implemented by porting the named production mechanism from
 `sneat-club` or by consuming a published extension contract, and MUST NOT introduce a
 parallel implementation of a capability an existing extension owns. Contact data MUST
 be reached through the injected `CONTACTUS_SPACE_SERVICE` token from
-`@sneat/extension-contactus-contract`; Groups MUST use the existing
-`spaces/create_child_space` and `spaces/list_child_spaces` endpoints; schedule data
-MUST come from Calendarius. No surface may import another extension's runtime.
+`@sneat/extension-contactus-contract`; Groups MUST be carried on those same contacts
+through the live `contactus/create_contact` and `contactus/update_contact` endpoints
+rather than by any new record or Space; schedule data MUST come from Calendarius. No
+surface may import another extension's runtime.
+
+### The staff-only boundary is enforced by a test, not by prose
+
+#### REQ: staff-only-is-executable
+
+The staff-only boundary MUST be verified by an automated check that fails the build,
+not by review. Specifically, a test MUST assert that **no route in the app's route
+tables carries `inviteRole` set to `student` or `parent`**, and that the code path
+which creates a student or a parent calls `contactus/create_contact` and **never**
+`contactus/create_member`. The distinction is load-bearing rather than stylistic:
+`create_member` force-appends the platform `member` role, and
+`claim_personal_invite.go` then writes the claimant's uid into `space.userIDs`
+unconditionally — which is exactly the whole-subtree read grant `REQ:staff-only-v1`
+exists to prevent.
 
 ### An unbuilt capability is shown as absent, never as empty and never as fake
 
@@ -133,6 +148,13 @@ API, because the same rules grant **no** client write access. A surface that app
 to need a new read endpoint MUST be re-examined against this convention first, and
 any genuine exception recorded as an Open Question rather than built.
 
+One exception is already foreseen and is named here so it is not "corrected" back into
+the convention by a later reader: **the parent and student portals cannot satisfy this
+REQ**. A family member has no entry in the Space's `userIDs`, so the deployed rules
+deny their reads by default — correctly — and their data must therefore come from
+server-side, role-scoped read endpoints. When the access-model design lands it MUST
+amend this REQ explicitly rather than quietly working around it.
+
 ## Acceptance Criteria
 
 ### AC: no-parent-or-student-access (verifies REQ:staff-only-v1)
@@ -141,6 +163,20 @@ any genuine exception recorded as an Open Question rather than built.
 **Given** the School Portal app as shipped for v1
 **When** its routes, navigation and invite surfaces are enumerated
 **Then** no route, menu item, invite role or landing claim offers a parent portal or a student portal, and no invite flow can add a student or parent to the school Space.
+
+### AC: staff-only-guard-is-a-test (verifies REQ:staff-only-is-executable)
+
+**Scenario:** the boundary fails the build rather than the review
+**Given** the app's route tables and the person-creation code path
+**When** the staff-only guard test runs
+**Then** it fails naming the offending route if any route `data` carries `inviteRole` of `student` or `parent`, and it fails if the student- or parent-creation path posts to `contactus/create_member` instead of `contactus/create_contact`.
+
+### AC: admin-journey-walks-end-to-end (verifies REQ:port-do-not-invent)
+
+**Scenario:** the whole v1 admin journey works in a production bundle
+**Given** an authenticated, seeded school Space in a built artifact
+**When** an administrator registers, invites a teacher, adds a student, creates a group with that student in it, and opens the week
+**Then** each step is asserted by the mechanism it uses — a member contact created with the `teacher` role and an invite minted, a student created via `create_contact`, the student's own contact carrying the group tag, and the schedule reading Calendarius — rather than by a screen having rendered.
 
 ### AC: contacts-read-through-contract (verifies REQ:port-do-not-invent)
 
@@ -174,7 +210,7 @@ any genuine exception recorded as an Open Question rather than built.
   `@sneat/extension-contactus*` 0.14 line, same space-menu-in-a-named-outlet shell.
 - **Composed extensions (contract only)** — `contactus`
   (`@sneat/extension-contactus-contract`, `-ui`) for people and invites;
-  `spaceus` for child Spaces; `calendarius`
+  `spaceus` for the school Space itself; `calendarius`
   (`@sneat/extension-calendarius-contract`) for the schedule. All already declared in
   `package.json`.
 - **Backend** — `github.com/sneat-co/schoolus/backend`, registered into the host by
@@ -186,13 +222,38 @@ any genuine exception recorded as an Open Question rather than built.
 
 ## Not Doing
 
-- **Parent and student portals** — blocked on the read-authority decision; see
+- **Parent and student portals** — **committed, and gated on the access-model design.**
+  Not "maybe never": the family window is a decided direction, and what stands between
+  it and this repo is one piece of architecture — a read authority that can answer
+  "this parent, these children" without handing the whole Space over. v1 ships without
+  it because the deployed rules cannot express it, not because the product does not
+  want it. See
   [Decision 0001](../../decisions/0001-school-people-are-contacts-not-members.md) and
-  the founder-gated list in the
-  [v1 plan](../../plans/music-language-school-v1.md).
+  the plan's Section B.
 - **Messaging, announcements, documents and fees** — no model, no endpoint, no
-  screen anywhere in the ecosystem slice this product composes. v1 removes the claims
-  rather than building the features.
+  screen anywhere in the ecosystem slice this product composes. **Genuinely
+  uncommitted**, unlike the portals: v1 removes the claims rather than moving them to a
+  roadmap, because a roadmap entry is still a promise.
+- **i18n** — no translation layer, no locale switch, no per-locale copy in v1. This is
+  a deliberate omission and an uncomfortable one, since the named beachhead is
+  *language schools*: the sibling `communitycentrum` already ships a typed system
+  (`LangCode 'en' | 'pl' | 'fr' | 'de'`, per-locale copy and a language service) this
+  repo could adopt wholesale, and nothing in this tree or this repo mentions i18n at
+  all today. It is out of v1 because v1's only audience is the school **owner**, who
+  arrived through an English-language landing page and chose it, and because extracting
+  strings from five screens later is cheaper than carrying a translation layer through
+  a scope that is still moving. **The commitment is v1.1**: adopt
+  `communitycentrum`'s language service and extract these surfaces' strings, before any
+  parent- or student-facing surface ships — a family-facing screen in a language the
+  family does not read is a different order of problem from an admin one.
+- **Accessibility beyond the Ionic defaults** — v1 holds to what the component library
+  gives and states it as the floor: every navigable row is a real link with an
+  accessible name, every action is operable from the keyboard, and no state is carried
+  by colour alone. It does **not** include a screen-reader pass, a contrast audit or
+  focus management across route transitions, and it does not claim to be accessible.
+  The reason is the same one driving the landing-page corrections: an unverified
+  accessibility claim is a lie of the same species. The audit belongs with the first
+  surface a family, rather than an administrator, will use.
 - **Attendance registers and grade entry screens** — the *endpoints* exist
   (`mark_attendance`, `record_grade`), but both key off a `lessonID` that nothing
   currently mints, and grades are a poor fit for the music/language segment. Deferred
@@ -222,8 +283,12 @@ any genuine exception recorded as an Open Question rather than built.
 - **Should the `school-portal` Feature tree in `backstage` move here?** The
   product-level Features live in `backstage/spec/features/school-portal/` and are
   named by the `school-portal` Idea's `Promotes To`. This tree is deliberately
-  narrower — implementation-level, one repo — and declares `Source Ideas: —`, exactly
-  as `communitycentrum` does. Confirm the split is intended rather than accidental.
+  narrower — implementation-level, one repo. Every artifact here now declares the
+  `school-portal` Idea as its `Source Ideas` (the cross-repo URL form `sourcer` uses),
+  so the deferral of the Idea's MVP requirements is visible from the product graph
+  rather than invisible behind a `—`. What remains open is whether the two trees stay
+  split at all, or whether `backstage`'s product-level Features should absorb this one
+  once v1 ships.
 
 ---
 *This document follows the https://specscore.md/feature-specification*

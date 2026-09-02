@@ -9,7 +9,7 @@ status: Draft
 **Status:** Draft
 **Date:** 2026-09-02
 **Owner:** alex
-**Source Ideas:** —
+**Source Ideas:** [school-portal](https://github.com/sneat-co/backstage/blob/main/spec/ideas/school-portal.md)
 **Supersedes:** —
 
 ## Summary
@@ -41,16 +41,38 @@ On the apex page, a `ServiceCard` for **"Messaging, documents & fees"** is passe
 
 There is no messaging, no documents and no fees anywhere in this product — not a
 model, not an endpoint, not a screen, and none in the composed extensions this app
-depends on. The same page devotes a full section to "A parent portal, student portal
-and teacher portal in one", and the music and language pages each repeat it. Per
-[Decision 0001](../../../decisions/0001-school-people-are-contacts-not-members.md),
+depends on.
+
+It is not the only "Live now" pill. `status="live"` appears **twice** on the apex page:
+at `index.astro:141` for **"Timetable & attendance"**, and at `:149` for the messaging
+card above. The first is the more damaging of the two, and the easier to miss, because
+part of it is nearly true and part of it is a portal claim wearing a timetable's
+clothes:
+
+> …take attendance from any device. **Families and students see changes instantly.**
+
+Attendance is deferred outright, the timetable is the pair of tasks gated on the
+calendarius pin, and "families and students see changes instantly" describes precisely
+the portal that Decision 0001 says cannot ship. A correction scoped to "messaging,
+documents and fees" would leave this card standing and the page still lying.
+
+The portal claim itself is on **all four** pages, not two: the apex devotes a full
+section to "A parent portal, student portal and teacher portal in one"
+(`index.astro:84-118`), and `language-school-software.astro:74-86`,
+`music-school-software.astro:74-86` and `tutoring-software.astro:74-86` each repeat it.
+Per [Decision 0001](../../../decisions/0001-school-people-are-contacts-not-members.md),
 parent and student portals cannot ship on the current read path at all.
 
-Both segment pages also state that every school gets its own portal at
-**`your-school.school-portal.app`**. The implemented slug namespace is path-based —
-`const4schoolus`' own comment gives the shape as
-`school-portal.app/s/st-marys-national-school` — so the promised address does not
-exist either.
+The subdomain claim is in **five places across four files** — `index.astro:9` and
+`:48`, `language-school-software.astro:21`, `music-school-software.astro:21`, and
+`tutoring-software.astro:21` (which says `your-centre.school-portal.app`). The
+implemented slug namespace is path-based — `const4schoolus`' own comment gives the
+shape as `school-portal.app/s/st-marys-national-school` — so the promised address does
+not exist either.
+
+`tutoring-software.astro` deserves its own sentence, because it is the page most likely
+to be missed: it is listed in this Feature's own Architecture section but appeared in
+no requirement, no acceptance criterion and no task until this revision.
 
 The cost of leaving this is concentrated at exactly the wrong moment: the first
 music-school owner who registers because the page promised fee tracking discovers
@@ -66,34 +88,56 @@ a prop value, not a redesign.
 #### REQ: no-false-live-claims
 
 No landing surface may present a capability as available when it does not exist.
-Specifically, messaging, announcements, documents and fees MUST NOT be marked
-`status="live"`, MUST NOT be described in the present tense as things the product
-does, and MUST NOT carry a call to action implying they can be used today. Where such
-a capability is genuinely intended, it MUST be presented as forthcoming using the
-existing `status="soon"` treatment.
+**Every** `status="live"` pill on every landing page MUST correspond to a capability
+that v1 actually ships, and each MUST be checked individually rather than as a class.
+Concretely, this covers both of the apex page's current live pills:
+
+- **"Messaging, documents & fees"** — none of the three exists in any form. The card
+  MUST NOT be marked `status="live"`, MUST NOT be described in the present tense, and
+  MUST NOT carry a call to action into the app.
+- **"Timetable & attendance"** — the timetable is not yet built and attendance is
+  deferred outright, so this card MUST NOT be marked `status="live"` either, and its
+  copy MUST NOT claim attendance-taking. Its sentence "Families and students see
+  changes instantly" is a portal claim and falls under `REQ:no-portal-claims`.
+
+A capability that is genuinely committed MAY be presented as forthcoming using the
+existing `status="soon"` treatment. One that is not committed MUST be dropped rather
+than moved to a roadmap.
 
 #### REQ: no-portal-claims
 
-The parent-portal and student-portal claims MUST be removed from the apex page and
-from both segment pages, since neither exists nor can exist on the current read path.
-The teacher-facing framing MAY remain, described accurately as what a staff member
-can do.
+The parent-portal and student-portal claims MUST be removed from **all four** landing
+pages — the apex and each of the music, language and tutoring pages — since neither
+exists nor can exist on the current read path. This includes claims that do not use the
+word "portal": any copy stating or implying that families or students see school data,
+in any tense that reads as available today, MUST go. The teacher-facing framing MAY
+remain, described accurately as what a staff member can do.
+
+Because the family window is **committed and gated on the access-model design** rather
+than abandoned, a portal MAY be presented with the existing `status="soon"` treatment
+where a forthcoming framing is wanted — that is honest for portals specifically, and
+for nothing else on this page.
 
 #### REQ: correct-address-claim
 
 The `your-school.school-portal.app` subdomain claim MUST be replaced with the address
-shape the product actually implements, or removed until a subdomain is real.
+shape the product actually implements, or removed until a subdomain is real, in **all
+five** places it appears: `index.astro` (twice), and once each on the music, language
+and tutoring pages — where the tutoring page's variant reads
+`your-centre.school-portal.app` and will not be found by searching for the apex
+wording.
 
 ### The segment pages say something only a music or language school would say
 
 #### REQ: segment-specific-copy
 
-The music and language pages MUST be sharpened past interchangeable "school software"
-copy, naming what the v1 product actually does for that segment: for a **music
-school**, the roster of pupils and teachers, ensembles and groups, and the weekly
-lesson grid with one-to-one and group lessons; for a **language school**, levels and
-class groups (A1, B1) as named groups, and the weekly timetable across them. Claims
-MUST be limited to what
+The music, language **and tutoring** pages MUST be sharpened past interchangeable
+"school software" copy, naming what the v1 product actually does for that segment: for
+a **music school**, the roster of pupils and teachers, ensembles and groups, and the
+weekly lesson grid with one-to-one and group lessons; for a **language school**, levels
+and class groups (A1, B1) as named groups, and the weekly timetable across them; for a
+**tutoring centre**, the learner and tutor rosters and the weekly one-to-one schedule.
+Claims MUST be limited to what
 [school-people](../school-people/README.md),
 [school-groups](../school-groups/README.md) and
 [school-schedule](../school-schedule/README.md) deliver.
@@ -111,31 +155,31 @@ storefront is not sellable, so the claim is accurate and MUST NOT be weakened.
 
 ### AC: no-live-pill-on-unbuilt (verifies REQ:no-false-live-claims)
 
-**Scenario:** only shipped capabilities carry a "Live now" pill
-**Given** the apex landing page
-**When** its `ServiceCard` usages are inspected
-**Then** no card describing messaging, documents, announcements or fees is passed `status="live"`, and any such card renders the "Coming soon" treatment with no call to action into the app.
+**Scenario:** every "Live now" pill names a capability that ships
+**Given** all four landing pages
+**When** every `ServiceCard` usage passing `status="live"` is enumerated
+**Then** each remaining one names a capability v1 ships; in particular neither the "Messaging, documents & fees" card nor the "Timetable & attendance" card is passed `status="live"`, neither claims attendance-taking, and neither carries a call to action into the app.
 
 ### AC: portal-claims-removed (verifies REQ:no-portal-claims)
 
 **Scenario:** the site does not promise a parent or student portal
-**Given** the apex, music and language pages
-**When** their copy is searched for parent-portal and student-portal claims
-**Then** none is present in headings, body copy or meta descriptions.
+**Given** the apex, music, language **and tutoring** pages
+**When** their copy is searched for parent-portal and student-portal claims — including phrasings that avoid the word "portal", such as families or students seeing changes
+**Then** none is present in headings, body copy or meta descriptions as an available capability, and any forthcoming framing uses the "Coming soon" treatment rather than the present tense.
 
 ### AC: address-claim-matches-implementation (verifies REQ:correct-address-claim)
 
 **Scenario:** the promised address is one the product serves
-**Given** the landing pages
-**When** the school-address claim is compared with the implemented slug namespace
-**Then** the page states the shape the product actually serves, and no page promises `your-school.school-portal.app` while the implementation is path-based.
+**Given** all four landing pages
+**When** every occurrence of a per-school address claim is enumerated — the two on the apex and one each on the music, language and tutoring pages, the last reading `your-centre.school-portal.app`
+**Then** each states the shape the product actually serves, and no page promises a per-school subdomain while the implementation is path-based.
 
 ### AC: segment-pages-are-specific (verifies REQ:segment-specific-copy)
 
 **Scenario:** the music page reads as written for music schools
-**Given** the music and language pages
+**Given** the music, language and tutoring pages
 **When** their feature claims are compared against the v1 Feature set
-**Then** each names the segment's own artefacts — ensembles/groups and the weekly lesson grid for music, levels/groups and the timetable for languages — and every claim maps to a shipped v1 capability.
+**Then** each names the segment's own artefacts — ensembles/groups and the weekly lesson grid for music, levels/groups and the timetable for languages, one-to-one lessons and the learner roster for tutoring — and every claim maps to a shipped v1 capability.
 
 ## Architecture & Dependencies
 
@@ -149,10 +193,18 @@ storefront is not sellable, so the claim is accurate and MUST NOT be weakened.
 - **Deployment** — `.github/workflows/deploy-landings.yml` deploys `landings/**` to
   Cloudflare via the shared `cf-deploy` workflow on push to `main`, so a copy change
   ships on merge with no extra step.
-- **Alignment** — the platform's `school-portal/landing` Feature in `backstage` owns
-  the SEO target list and sitemap; this Feature does not contradict it. The existing
-  per-segment pages already satisfy its `music school software` / `language school
-  software` targets, so the SEO structure is preserved and only claims change.
+- **Alignment — and one deliberate contradiction.** The platform's
+  `school-portal/landing` Feature in `backstage` owns the SEO target list and sitemap,
+  and that part is preserved: the existing per-segment pages already satisfy its
+  `music school software` / `language school software` targets, so the SEO structure
+  stays and only claims change. But this Feature **does contradict** that Feature's
+  `REQ` (`landing:27`), which mandates apex messaging covering "communication … fees"
+  and "a branded portal per school on its own subdomain" — exactly the three claims
+  removed here. The contradiction is intentional and is the point of this Feature: the
+  platform Feature describes the product School Portal intends to be, and this one
+  describes what it may honestly say while that product does not exist. **The
+  `backstage` Feature must be amended to match**, or the correction will be reverted by
+  the next reader who checks the tree for consistency.
 - **Pricing source** — `apps/schoolus-app/src/app/register/register-plan-page.component.ts`
   and `checkout.service.ts`; paid prices come from the platform catalogue rather than
   being hardcoded in the landing.
@@ -175,9 +227,13 @@ storefront is not sellable, so the claim is accurate and MUST NOT be weakened.
   implementation claims a path-based namespace. The copy fix is unblocked either way
   (state what is served today), but the product intent should be settled, because two
   live specs currently assert the subdomain.
-- **How forthcoming should "coming soon" be?** Marking fees and messaging "on the
-  roadmap" is honest, but a roadmap claim is still a claim. If neither is actually
-  next, the stronger option is to drop the cards entirely rather than promise them.
+*Closed by this revision:* **how forthcoming should "coming soon" be?** The answer
+differs per capability, which is why the question looked hard. **Parent and student
+portals are committed** and gated only on the access-model design, so "coming soon" is
+an honest framing for them. **Messaging, documents and fees are not committed** — no
+model, no endpoint, no screen, and no decision to build them — so those cards are
+**dropped rather than moved to a roadmap**, because a roadmap entry is still a promise
+and this Feature exists to stop the page making promises.
 
 ---
 *This document follows the https://specscore.md/feature-specification*

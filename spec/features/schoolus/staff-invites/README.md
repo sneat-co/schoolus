@@ -9,7 +9,7 @@ status: Draft
 **Status:** Draft
 **Date:** 2026-09-02
 **Owner:** alex
-**Source Ideas:** —
+**Source Ideas:** [school-portal](https://github.com/sneat-co/backstage/blob/main/spec/ideas/school-portal.md)
 **Supersedes:** —
 
 ## Summary
@@ -52,6 +52,14 @@ An invite MUST be offerable only for staff roles — `teacher`, `administrator` 
 the invite affordance MUST appear only on the Teachers surface and on a staff member's
 details page. No surface may invite a `student` or a `parent`, and no route may accept
 those as an invite role.
+
+This MUST be enforced by a test rather than by review — see
+[schoolus](../README.md) `REQ:staff-only-is-executable`, whose guard asserts that no
+route `data` in the app carries `inviteRole` of `student` or `parent`. The risk is
+concrete rather than theoretical: the blueprint being ported sets `inviteRole` for
+**players and parents** (`sneatclub-routing.ts:41-70`), so a faithful port of the
+invite routes brings learner invites with it, and `create_member` force-appends the
+platform `member` role to every contact it creates.
 
 ### The chain is the shared one
 

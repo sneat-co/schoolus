@@ -21,7 +21,8 @@ reuse ledger showing which mechanism each capability borrows and from where.
 Two decisions govern its shape:
 [0001](decisions/0001-school-people-are-contacts-not-members.md) explains why v1 is a
 staff-only product, and
-[0002](decisions/0002-groups-are-child-spaces.md) why a school Group is a child Space.
+[0002](decisions/0002-groups-are-school-level-groupings.md) why a school Group is a
+grouping of the school's own contacts rather than a Space of its own.
 
 ## Relationship to the `backstage` specs
 
@@ -34,9 +35,18 @@ and [`education`](https://github.com/sneat-co/backstage/blob/main/spec/ideas/edu
 Ideas.
 
 The tree here is narrower on purpose: implementation-level Features for this repo,
-scoped to what the deployed platform can actually carry today. It follows the
-product-repo convention `communitycentrum` uses and so declares `Source Ideas: —`
-rather than claiming a cross-repo promotion the linter cannot resolve.
+scoped to what the deployed platform can actually carry today. Every artifact names the
+`school-portal` Idea as its `Source Ideas` using the cross-repo URL form (the same one
+`sourcer` uses), so the Idea's MVP requirements that v1 defers stay visible from the
+product graph rather than disappearing behind a `—`.
+
+Two `backstage` artifacts currently disagree with this tree and need amending there:
+`school-portal/landing` requires the apex messaging that
+[school-landing](features/schoolus/school-landing/README.md) removes, and
+`school-portal/roles-permissions` carries a `REQ:teacher-scope` that
+[Decision 0001](decisions/0001-school-people-are-contacts-not-members.md) knowingly
+ships against. A repo-local Draft cannot waive a platform MUST, so the waiver is
+recorded rather than assumed.
 
 ## Open Questions
 
