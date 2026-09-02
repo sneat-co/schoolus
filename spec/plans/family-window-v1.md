@@ -28,8 +28,8 @@ design to running code.
 
 The capability is **platform-shaped and product-consumed**. Most of the work is not in
 this repo: the Window record, the authority port and the grant paths are
-`sneat-core-modules`; the projector is `calendarius`; the index field is
-`sneat-ext-contracts`; the teacher card is `contactus`. `schoolus` is the **first
+`sneat-core-modules`; the projector is `calendarius`; the teacher card is
+`contactus`. `schoolus` is the **first
 consumer** and owns the surfaces, the scoped read endpoints and the funnel
 instrumentation. Every task below names its repo in its title, because a plan that hides
 a cross-repo dependency inside a task body is how a stream discovers on day three that it
@@ -288,10 +288,10 @@ idempotence needs it, recorded as Open Question 9 rather than assumed acceptable
 
 ### Indexes: declared before the reading code, in a separate merge
 
-*(A naming hazard first: this plan uses "index" in two unrelated senses. Task 5's is the
-**host-side denormalised brief cache** on a contact — the design's sense. This section's is
-a **Firestore composite index**, which `WINDOW-MODEL.md` never mentions at all. They are
-never the same object.)*
+*(A naming hazard, now mostly historical: this plan used "index" in two unrelated senses.
+The design's sense — a **host-side denormalised brief cache** on a contact — was Task 5's,
+and Task 5 is superseded, so only one sense is left. This section's is a **Firestore
+composite index**, which `WINDOW-MODEL.md` never mentions at all.)*
 
 `sneat-firebase`'s `deploy-firestore-indexes.yml` fires on push to `main` filtered to
 `firebase/firestore.indexes.json`, so an index merged **with** its reader is an index that
@@ -362,7 +362,7 @@ recorded only in a `schoolus` plan is not one.
 
 ## Section F — Release order
 
-Five hops, provider-first. Task 27 walks it; it is stated here because three separate
+Four hops, provider-first. Task 27 walks it; it is stated here because three separate
 streams (core-modules, calendarius, contactus) each need to know where they sit before they
 start, and a release order discovered at integration time is a release order discovered too
 late.
@@ -1068,7 +1068,7 @@ empty states, or the difference between "not found" and "not permitted".
 
 > **Auto-deploy, so the stub is what users see.** `.github/workflows/deploy-landings.yml`
 > fires on `push` to `main` filtered to `landings/**`, `apps/**`, `libs/**` and ships to
-> Cloudflare. Until Task 27's hop 5 lands, this surface renders
+> Cloudflare. Until Task 27's hop 4 lands, this surface renders
 > `NotBuiltYetPageComponent` with honest copy — no fixtures, no seeded parent, no demo
 > child. **Task 32 removes it**; this task must not.
 
@@ -1113,7 +1113,7 @@ Requirements that are easy to skip and are the point:
 
 > **Auto-deploy, so the stub is what users see.** `.github/workflows/deploy-landings.yml`
 > fires on `push` to `main` filtered to `landings/**`, `apps/**`, `libs/**` and ships to
-> Cloudflare. Until Task 27's hop 5 lands, this surface renders
+> Cloudflare. Until Task 27's hop 4 lands, this surface renders
 > `NotBuiltYetPageComponent` with honest copy — no fixtures, no seeded parent, no demo
 > child. **Task 32 removes it**; this task must not.
 
@@ -1182,7 +1182,7 @@ Honest states are the substance here, not the polish:
 
 > **Auto-deploy, so the stub is what users see.** `.github/workflows/deploy-landings.yml`
 > fires on `push` to `main` filtered to `landings/**`, `apps/**`, `libs/**` and ships to
-> Cloudflare. Until Task 27's hop 5 lands, this surface renders
+> Cloudflare. Until Task 27's hop 4 lands, this surface renders
 > `NotBuiltYetPageComponent` with honest copy — no fixtures, no seeded parent, no demo
 > child. **Task 32 removes it**; this task must not.
 
@@ -1212,7 +1212,7 @@ the refusal must hold at the server.
 
 > **Auto-deploy, so the stub is what users see.** `.github/workflows/deploy-landings.yml`
 > fires on `push` to `main` filtered to `landings/**`, `apps/**`, `libs/**` and ships to
-> Cloudflare. Until Task 27's hop 5 lands, this surface renders
+> Cloudflare. Until Task 27's hop 4 lands, this surface renders
 > `NotBuiltYetPageComponent` with honest copy — no fixtures, no seeded parent, no demo
 > child. **Task 32 removes it**; this task must not.
 
@@ -1249,7 +1249,7 @@ set the lock; do not let the UI make a promise the platform cannot keep.
 
 > **Auto-deploy, so the stub is what users see.** `.github/workflows/deploy-landings.yml`
 > fires on `push` to `main` filtered to `landings/**`, `apps/**`, `libs/**` and ships to
-> Cloudflare. Until Task 27's hop 5 lands, this surface renders
+> Cloudflare. Until Task 27's hop 4 lands, this surface renders
 > `NotBuiltYetPageComponent` with honest copy — no fixtures, no seeded parent, no demo
 > child. **Task 32 removes it**; this task must not.
 
@@ -1388,7 +1388,7 @@ When either ends, syncing stops and the card **remains**, frozen, as an ordinary
 contact the family may keep or delete. Revocation and unenrolment stop the sync too, and
 leave the copy in place for the same reason.
 
-### Task 27: The five-hop release wave, ending in a `sneat-go` pin bump
+### Task 27: The four-hop release wave, ending in a `sneat-go` pin bump
 
 **Id:** task-27
 **Verifies:** schoolus/family-window#ac:enrolment-appears-on-the-family-calendar
@@ -1398,23 +1398,28 @@ leave the copy in place for the same reason.
 
 **This is not "the pin bump", and an earlier revision of this plan called it that.** Naming
 every task's repo while hiding the *version*-level chain inside a task body is the Summary's
-own warned-against failure, one layer down. Reaching a deployed `sneat-go` takes **five
+own warned-against failure, one layer down. Reaching a deployed `sneat-go` takes **four
 hops**, provider-first, each one *bump the provider pin, then cut a tag*, with nothing
 downstream compiling until the hop before it lands. Section F is the map; this task walks it.
 
+**This table lost its first row on 2026-09-02, when Task 5 was superseded.** The
+`sneat-ext-contracts` hop existed only to carry that task's `ContactBrief` field; nothing
+else in this plan needs a contracts change. An operator following the old table would cut a
+`contactus/vX` tag for a field that was never added, so the row is removed rather than left
+with a note.
+
 | # | Repo | Carries | Tag to cut | Manual? |
 |---|---|---|---|---|
-| 1 | `sneat-ext-contracts` | Task 5's field on `briefs4contactus.ContactBrief` | `contactus/vX` (latest today `contactus/v0.12.7`) | **yes** |
-| 2 | `sneat-core-modules` | Tasks 3–12, 17 — bump to hop 1 first | `vX` (latest `v0.69.4`) | **yes** |
-| 3a | `calendarius/backend` | Tasks 14–15 — bump to hop 2 first | `backend/vX` (latest `backend/v0.8.2`) | **yes** |
-| 3b | `contactus/backend` | Tasks 10, 25, 26 — bump to hop 2 first | `backend/vX` (latest `backend/v0.3.0`) | **yes** |
-| 4 | `schoolus/backend` | Task 24 — bump to hop 2 first (it pins `v0.68.1` today, `backend/go.mod:10`, and has **no** Go dependency on contactus or calendarius) | `backend/vX` | **no — automatic** |
-| 5 | `sneat-go` | all of the above, moved together | — | **yes, and user-gated** |
+| 1 | `sneat-core-modules` | Tasks 3–12, 17 — no upstream bump; this is the first hop | `vX` (latest `v0.69.4`) | **yes** |
+| 2a | `calendarius/backend` | Tasks 14–15 — bump to hop 1 first | `backend/vX` (latest `backend/v0.8.2`) | **yes** |
+| 2b | `contactus/backend` | Tasks 10, 25, 26 — bump to hop 1 first | `backend/vX` (latest `backend/v0.3.0`) | **yes** |
+| 3 | `schoolus/backend` | Task 24 — bump to hop 1 first (it pins `v0.68.1` today, `backend/go.mod:10`, and has **no** Go dependency on contactus or calendarius) | `backend/vX` | **no — automatic** |
+| 4 | `sneat-go` | all of the above, moved together | — | **yes, and user-gated** |
 
-Hops 3a and 3b are independent of each other and may run in parallel. Hop 4's tag is **not**
+Hops 2a and 2b are independent of each other and may run in parallel. Hop 3's tag is **not**
 a manual step: `schoolus/.github/workflows/backend-ci.yml:64-73` delegates to `strongo/cicd`
 with `tag_prefix: backend/v`, so merging to `main` cuts it — do not hand-tag it. Record the
-tag each hop actually emits in this task's body as it lands, so hop 5's `go.mod` edit is a
+tag each hop actually emits in this task's body as it lands, so hop 4's `go.mod` edit is a
 transcription rather than a search.
 
 **Delivery step 1 is already deployed and this is the *second* batch, not the first.**
@@ -1424,11 +1429,11 @@ transcription rather than a search.
 `schoolus/backend v0.1.3` (`:100`) untouched. That batch carried **no window code**, because
 none existed.
 
-Hop 5 needs no route wiring — `sneat-go`'s `pkg/modules/schoolus/module.go:18` already calls
+Hop 4 needs no route wiring — `sneat-go`'s `pkg/modules/schoolus/module.go:18` already calls
 schoolus's `RegisterHttpRoutes` wholesale — so it is a `go.mod` change and nothing else. It
 is **user-gated** exactly as #1038 was; do not merge it as a consequence of finishing Task 26.
 
-Until hop 5 lands *and Cloud Run reports success*, every surface in Tasks 18–23 stays on its
+Until hop 4 lands *and Cloud Run reports success*, every surface in Tasks 18–23 stays on its
 honest-unavailable state. **Task 32 is what turns that off**, and nothing else in this plan
 does.
 
@@ -1713,11 +1718,14 @@ so they are not rediscovered.
    which this plan does not touch, and no channel in the fleet is instrumented today. Task 28
    emits two thirds of a bridge. *(engineering / cross-repo.)*
 
-8. **Is a school allowed to see which family Space it is projecting into?** Task 5's index
-   necessarily stores a `homeSpaceID` inside the school's own Space. It is an opaque id that
-   grants no access, but it lets staff infer that two students share a household. Platform
-   Open Question 5 — *probably* acceptable, and it should be a decision rather than an
-   accident.
+8. **Is a school allowed to see which family Space it is projecting into?** The **window
+   record** stores `homeSpaceID` inside the school's own Space. (This question originally
+   named Task 5's brief-cache index; that task is superseded, but the disclosure is
+   unchanged — the record carried it all along.) It is an opaque id that grants no access,
+   but it lets staff infer that two students share a household. Platform Open Question 5 —
+   *probably* acceptable, and it should be a decision rather than an accident. **Open
+   Question 11 below is this same question, restated with the wave-1 evidence and the
+   concrete example**; answer it there.
 
 9. **Is a deterministic `windowID` an acceptable existence leak?** Section D keeps it —
    re-grant idempotence needs it, and it discloses a *relationship*, not a safeguarding
