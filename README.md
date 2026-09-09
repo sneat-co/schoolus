@@ -68,6 +68,10 @@ pnpm run build:landing                    # landing only
 npx wrangler deploy --config wrangler.jsonc
 ```
 
+Analytics: set `PUBLIC_GA4_MEASUREMENT_ID` (see `landings/.env.example`) at build
+time, or commit the id as the default in `landings/src/config/site.ts`. Until one
+is set nothing renders — no GA4 tag loads and nothing is recorded.
+
 ## Standards
 
 This is a **Sneat extension** — build it against the shared platform standards:
