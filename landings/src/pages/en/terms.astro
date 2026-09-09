@@ -1,0 +1,231 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+// DRAFT — not approved. Every bracketed placeholder below is a decision the
+// founder has to make (legal entity, governing law, contact address); the
+// commercial terms are drafted from the product as it is built today, not
+// from legal advice. The banner at the top of the page says so out loud so
+// that an early deploy is honest rather than binding-looking.
+const lastUpdated = "2026-09-09";
+---
+
+<BaseLayout
+  title="Terms of Service — School Portal"
+  description="The terms on which School Portal is provided: what the service is, how the subscription works, and who is responsible for your school's data."
+>
+  <section class="section">
+    <div class="container prose">
+      <p class="draft-banner">
+        <strong>Draft — pending founder approval.</strong> This page is a working
+        draft. It has not been approved and is not a binding agreement. Bracketed
+        placeholders mark decisions that are still open.
+      </p>
+
+      <p class="eyebrow">Terms of Service</p>
+      <h1>The terms we work under</h1>
+      <p class="updated">Last updated: {lastUpdated}</p>
+      <p>
+        These terms cover your use of School Portal. Plain English, on purpose —
+        if a sentence here is unclear, that is a fault in the sentence, so tell
+        us and we will fix it.
+      </p>
+
+      <h2>Who provides the service</h2>
+      <p>
+        School Portal is provided by [LEGAL ENTITY NAME AND ADDRESS] ("we",
+        "us"). In these terms, "you" means the school, academy or teaching
+        centre using School Portal, and the people you authorise to use it on
+        the centre's behalf.
+      </p>
+
+      <h2>What School Portal is</h2>
+      <p>
+        School Portal is an administration portal for small private academies —
+        your rosters of teachers, students and parents, the groups you teach
+        them in, and your weekly lesson schedule, with a window on it for the
+        families you teach. We describe on our site what is available today and
+        what is still coming; we do not promise a feature until it exists.
+      </p>
+
+      <h2>Accounts and who may register</h2>
+      <p>
+        A centre is registered by an adult representative who is authorised to
+        act for it. You may fill in the registration form before you sign in;
+        an account is required at the point where the centre is actually
+        created, so that there is someone accountable for it.
+      </p>
+      <p>
+        You are responsible for the people you invite into your centre and for
+        what they do there. Keep sign-in credentials to the person they belong
+        to, and remove access for anyone who leaves. Tell us promptly if you
+        think an account has been used by someone who should not have it.
+      </p>
+
+      <h2>Subscription and billing</h2>
+      <p>
+        Registering a centre costs nothing, and a registered centre on the Free
+        plan is a perfectly valid state — you are not obliged to buy anything to
+        keep using what the Free plan includes.
+      </p>
+      <p>
+        The paid Business plan is priced <strong>per centre</strong>: $15 per
+        centre per month, or $99 per centre per year. Each centre you run is
+        billed separately. Payments are taken through Stripe, our payment
+        processor; we do not store your card details. Prices are stated
+        exclusive of any taxes that apply where you are, and those may be added
+        at checkout.
+      </p>
+
+      <h2>Cancellation and refunds</h2>
+      <p class="draft-note">
+        Draft policy — pending founder approval.
+      </p>
+      <p>
+        You can cancel at any time. Cancelling stops the next renewal; your
+        centre keeps its paid access until the end of the period you have
+        already paid for, and then returns to the Free plan. We do not refund
+        part of a period that has already started. Your data is not deleted
+        because a subscription ends — see Termination below.
+      </p>
+
+      <h2>Acceptable use</h2>
+      <p>Use School Portal for running your centre. Please do not:</p>
+      <ul>
+        <li>
+          upload material you have no right to hold, or use the service to break
+          the law where you operate;
+        </li>
+        <li>
+          use it to harass anyone, or to store information about a child that
+          the child's parents or guardians would not expect you to hold;
+        </li>
+        <li>
+          attempt to reach another centre's records, probe or disrupt the
+          service, or work around its access controls;
+        </li>
+        <li>resell or rebrand the service as your own product.</li>
+      </ul>
+      <p>
+        If something you do puts other centres or the families in them at risk,
+        we may suspend access while we sort it out, and we will tell you why.
+      </p>
+
+      <h2>Your school's data, and the families in it</h2>
+      <p>
+        Your centre's records belong to your centre. As our
+        <a href="/en/privacy">privacy page</a> says, we do not sell them, and
+        you can review, update and remove them.
+      </p>
+      <p>
+        For the personal data of your pupils, their parents and your staff, the
+        centre is the <strong>data controller</strong> and we are the
+        <strong>data processor</strong>: you decide what is collected and why,
+        and we process it to provide the service and on your instructions. That
+        means the obligations that come with holding this information — having
+        a lawful basis for it, telling people what you hold, answering their
+        requests, and keeping it accurate — sit with the centre.
+      </p>
+      <p>
+        Children's information reaches School Portal only through the centre and
+        through the parents or guardians the centre has invited. We do not
+        market to children, and we do not build profiles of them.
+      </p>
+
+      <h2>Availability and changes to the service</h2>
+      <p>
+        We aim to keep School Portal available and working, but we do not
+        promise it will never be down: maintenance happens, and so do outages
+        outside our control. The product is in active development, so features
+        change. We will not remove something you rely on without notice, and we
+        will not quietly make a paid plan worth less than what you bought.
+      </p>
+
+      <h2>Limitation of liability</h2>
+      <p class="draft-note">
+        Draft — pending founder approval and legal review.
+      </p>
+      <p>
+        School Portal is provided as it is. To the extent the law where you are
+        allows it, we are not liable for indirect or consequential losses, for
+        lost profits, or for data you did not keep a copy of; and our total
+        liability to you is limited to what you paid us for the service in the
+        twelve months before the claim. Nothing here limits liability that
+        cannot lawfully be limited.
+      </p>
+
+      <h2>Termination</h2>
+      <p>
+        You can stop using School Portal and close your centre at any time. We
+        may suspend or end access if these terms are seriously or repeatedly
+        broken, or if we are required to. If we end the service itself, we will
+        give you reasonable notice and a way to take your data with you. After
+        an account closes, you have a reasonable window to export your records
+        before they are removed.
+      </p>
+
+      <h2>Governing law and disputes</h2>
+      <p>
+        These terms are governed by the laws of [GOVERNING LAW], and disputes
+        go to the courts of [GOVERNING LAW]. Before that, please talk to us —
+        almost everything is faster to fix directly.
+      </p>
+
+      <h2>Changes to these terms</h2>
+      <p>
+        We will update this page as the product grows, and the date at the top
+        shows when it last changed. If a change materially affects what you are
+        paying for, we will tell subscribed centres before it takes effect.
+      </p>
+
+      <h2>Contact</h2>
+      <p>
+        Questions about these terms: [CONTACT EMAIL]. The site does not publish
+        a contact route yet — this placeholder is one of the decisions this
+        draft is waiting on.
+      </p>
+
+      <p class="back"><a href="/">← Back to home</a></p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .prose {
+    max-width: 720px;
+  }
+  .prose h1 {
+    font-size: clamp(1.9rem, 5vw, 2.6rem);
+    margin-bottom: var(--space-3);
+  }
+  .prose h2 {
+    font-size: 1.25rem;
+    margin-top: var(--space-4);
+  }
+  .prose ul {
+    padding-left: 1.2rem;
+    display: grid;
+    gap: 0.4rem;
+  }
+  .draft-banner {
+    border: 1px solid var(--color-accent);
+    border-left-width: 4px;
+    border-radius: var(--radius);
+    background: var(--color-soft);
+    padding: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+  .draft-note {
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+    font-style: italic;
+    margin-bottom: 0.4rem;
+  }
+  .updated {
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+  }
+  .back {
+    margin-top: var(--space-4);
+    font-weight: 600;
+  }
+</style>
