@@ -1,0 +1,96 @@
+---
+// Pricing tier card for the School Portal landing.
+//
+// Tiers differ only by staff-member limit and price (founder decision,
+// 2026-09-10: "Pro and business differ only in number of staff for now") —
+// this component intentionally does not carry a feature-comparison list
+// beyond that, so the Free/Pro/Business cards stay honest about what
+// actually distinguishes them today.
+interface Props {
+  name: string;
+  /** e.g. "Free", or a currency-prefixed number rendered by the caller. */
+  priceLabel: string;
+  priceNote?: string;
+  staffCopy: string;
+  trialCopy?: string;
+  includesCopy?: string;
+  ctaHref: string;
+  ctaLabel: string;
+  highlighted?: boolean;
+}
+
+const {
+  name,
+  priceLabel,
+  priceNote,
+  staffCopy,
+  trialCopy,
+  includesCopy,
+  ctaHref,
+  ctaLabel,
+  highlighted = false,
+} = Astro.props;
+---
+
+<article class={`pricing-card ${highlighted ? "pricing-card-highlight" : ""}`}>
+  <h3>{name}</h3>
+  <p class="price">{priceLabel}</p>
+  {priceNote ? <p class="price-note">{priceNote}</p> : null}
+  <p class="staff">{staffCopy}</p>
+  {trialCopy ? <p class="trial">{trialCopy}</p> : null}
+  {includesCopy ? <p class="includes">{includesCopy}</p> : null}
+  <a class="btn btn-primary cta" href={ctaHref}>{ctaLabel}</a>
+</article>
+
+<style>
+  .pricing-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    text-align: center;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--brand-radius);
+    padding: var(--space-3);
+    box-shadow: var(--shadow);
+  }
+  .pricing-card-highlight {
+    border-color: var(--color-accent);
+    box-shadow: 0 14px 32px rgba(20, 24, 58, 0.16);
+  }
+  .pricing-card h3 {
+    font-size: 1.15rem;
+    margin: 0 0 0.5rem;
+  }
+  .price {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--color-text);
+    margin: 0;
+  }
+  .price-note {
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+    margin: 0.2rem 0 0.9rem;
+  }
+  .staff {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--color-text);
+    margin: 0 0 0.3rem;
+  }
+  .trial {
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+    margin: 0 0 0.3rem;
+  }
+  .includes {
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+    margin: 0 0 0.9rem;
+  }
+  .cta {
+    margin-top: auto;
+    align-self: center;
+  }
+</style>
