@@ -21,9 +21,9 @@ import { SpaceServiceModule } from '@sneat/space-services';
 import { ClassName } from '@sneat/ui';
 import { schoolMenuItems } from '../../school-menu-items';
 
-// The school's overview: the way in to each of the five surfaces, plus the same
-// items again as a card below the `lg` breakpoint, where the split pane
-// collapses and the side menu hides behind the burger.
+// The school's overview: the way in to each of the five surfaces and to the
+// plan page, plus the menu items again as a card below the `lg` breakpoint,
+// where the split pane collapses and the side menu hides behind the burger.
 //
 // Deliberately NO counts, charts or summary tiles. A "0 unpaid fees" tile would
 // be the same dishonesty this tree is correcting on the landing page: a count
@@ -82,6 +82,32 @@ import { schoolMenuItems } from '../../school-menu-items';
             <ion-skeleton-text [animated]="true" style="width: 60%" />
           </ion-item>
         }
+      </ion-card>
+
+      <!-- The way to a paid plan, from the school's own home screen
+           (school-plans-and-billing REQ:upgrade-entry-point-on-school-home).
+           Its own card, deliberately outside schoolMenuItems: that array is
+           the school's five navigational surfaces and is asserted
+           item-for-item by school-menu-items.spec.ts. Rendered
+           unconditionally — the plan page addresses the school by its route
+           param, so it works before the space brief has loaded. -->
+      <ion-card class="last-child-no-border">
+        <ion-item color="divider" lines="full">
+          <ion-label color="medium">Plan</ion-label>
+        </ion-item>
+        <ion-item
+          tappable
+          class="upgrade"
+          [routerLink]="spacePageUrl('plan')"
+          routerDirection="root"
+          detail="true"
+        >
+          <ion-icon name="rocket-outline" slot="start" />
+          <ion-label>
+            <h2>Upgrade</h2>
+            <p>See what the paid plans include</p>
+          </ion-label>
+        </ion-item>
       </ion-card>
 
       <!-- The side menu's items, as a card — only below the lg breakpoint,

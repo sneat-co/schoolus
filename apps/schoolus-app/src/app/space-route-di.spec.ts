@@ -8,6 +8,10 @@ import { SneatUserService } from '@sneat/auth-core';
 import { SneatApp } from '@sneat/core';
 import { provideContactus } from '@sneat/extension-contactus';
 import { provideSchoolus } from '@sneat/extension-schoolus';
+import {
+  CATALOGUE_THREE_TIERS,
+  CheckoutService,
+} from '@sneat/extension-schoolus-ui';
 import { RandomIdService } from '@sneat/random';
 import { BehaviorSubject } from 'rxjs';
 import { schoolusAppEnvironmentConfig } from '../environments/environment';
@@ -226,5 +230,107 @@ describe('schedule route DI (plan task 10 — calendarius week view)', () => {
     // redirectTo: 'schedule' — the URL itself changes, proving Angular
     // resolved and followed the redirect rather than landing on a "no match".
     expect(router.url).toContain('/space/company/c1/schedule');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The upgrade path: school-plans-and-billing AC:existing-school-can-upgrade —
+// "a signed-in owner … not in the middle of the /register wizard … tap the
+// school home's Upgrade entry point … land on space/:spaceType/:spaceID/plan
+// for that specific school."
+//
+// Walked here rather than asserted as route data, because both halves can be
+// individually true and jointly useless: a route nothing links to, or a link
+// to a route that does not resolve. The whole point of this page is that it
+// does NOT read the wizard's sessionStorage, so `sessionStorage` is cleared
+// before the walk — the school comes from the URL or it comes from nowhere.
+// ---------------------------------------------------------------------------
+describe('upgrade path (school-plans-and-billing stage 5)', () => {
+  const userState$ = new BehaviorSubject<unknown>({
+    status: 'authenticated',
+    user: { uid: 'u1', isAnonymous: false, emailVerified: true, providerData: [] },
+    record: {
+      title: 'Test User',
+      spaces: { c1: { title: 'Probe School', type: 'company', roles: ['creator'] } },
+    },
+  });
+
+  function configureTestBed() {
+    TestBed.configureTestingModule({
+      providers: [
+        ...getStandardSneatProviders(schoolusAppEnvironmentConfig),
+        ...provideContactus(),
+        RandomIdService,
+        ...provideSchoolus(),
+        provideAppInfo({ appId: 'schoolus' as SneatApp, appTitle: 'Schoolus.app' }),
+        provideRouter([...appRoutes, ...authRoutes]),
+        provideRolesByType(undefined),
+        {
+          provide: SneatUserService,
+          useValue: { userState: userState$, currentUserID: 'u1', userChanged: userState$ },
+        },
+        // The catalogue is server-side; this walk is about routing and DI, and
+        // a test must not reach api.sneat.cloud to prove either.
+        {
+          provide: CheckoutService,
+          useValue: {
+            fetchConfig: () => Promise.resolve(CATALOGUE_THREE_TIERS),
+            createSession: () => Promise.reject(new Error('not in tests')),
+            sessionStatus: () => Promise.resolve({ status: 'complete', mode: 'test' }),
+          },
+        },
+      ],
+    });
+  }
+
+  it('offers an Upgrade entry point on the school home, pointing at the plan route', async () => {
+    configureTestBed();
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/space/company/c1');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const upgrade = (fixture.nativeElement as HTMLElement).querySelector(
+      'ion-item.upgrade',
+    ) as HTMLElement | null;
+    expect(upgrade, 'no Upgrade entry point on the school home').not.toBeNull();
+    expect(upgrade?.textContent).toContain('Upgrade');
+
+    // Pressed for real rather than read off an attribute: a routerLink that
+    // points at an unmounted path is a dead link, and only the navigation
+    // itself tells the two apart.
+    upgrade?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(router.url).toBe('/space/company/c1/plan');
+  });
+
+  it('renders the plan page for THAT school, with no wizard state to lean on', async () => {
+    sessionStorage.clear();
+    configureTestBed();
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    const navigated = await router.navigateByUrl('/space/company/c1/plan');
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(navigated).toBe(true);
+    expect(router.url).toBe('/space/company/c1/plan');
+    const host = fixture.nativeElement as HTMLElement;
+    // The real cards, from the real catalogue stub — not a placeholder.
+    expect(host.querySelector('schoolus-plan-picker')).not.toBeNull();
+    expect(host.textContent).toContain('Choose a plan');
+    expect(host.textContent).toContain('Start Pro');
+    expect(host.textContent).toContain('Start Business');
+    // …and NO claim about a current plan, which this app cannot read for an
+    // existing school (school-plans-and-billing Problem #4).
+    expect(host.textContent).not.toContain('Your current plan');
   });
 });

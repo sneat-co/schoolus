@@ -210,6 +210,26 @@ export const schoolusRoutes: Route[] = [
     data: { title: 'Schedule' },
     loadComponent: weeklySchedulePage,
   },
+  {
+    // The upgrade path for a school that already exists
+    // (school-plans-and-billing REQ:plan-page-for-existing-school). Mounted
+    // HERE, under `space/:spaceType/:spaceID`, and not in the registration
+    // wizard: the wizard's own plan step can only address the school it just
+    // created in this browser session, so an owner who closed the tab — or who
+    // runs two schools — had no way back to plan selection at all.
+    //
+    // Deliberately NOT in `schoolMenuItems`: that array is the school's five
+    // navigational surfaces, asserted item-for-item by school-menu-items.spec
+    // and route-covered by the spec below. The entry point is a button on the
+    // school's home page instead (REQ:upgrade-entry-point-on-school-home
+    // explicitly allows either).
+    path: 'plan',
+    data: { title: 'Plan' },
+    loadComponent: () =>
+      import('./pages/plan/school-plan-page.component').then(
+        (m) => m.SchoolPlanPageComponent,
+      ),
+  },
   calendarRedirectRoute,
   ...calendariusHappeningRoutes,
 ];

@@ -17,6 +17,9 @@ export default defineConfig({
     // tsconfig.spec.json already declares types: ["vitest/globals"], and every
     // spec in this repo is written against bare describe/it/expect.
     globals: true,
+    // Initialises Angular's TestBed environment — see src/test-setup.ts for
+    // why this project needs it and the app does not.
+    setupFiles: ['src/test-setup.ts'],
     pool: 'forks',
     isolate: true,
     environment: 'jsdom',

@@ -115,6 +115,26 @@ describe('schoolusRoutes', () => {
     }
   });
 
+  it('mounts the plan page for a school that already exists', () => {
+    // school-plans-and-billing REQ:plan-page-for-existing-school — the upgrade
+    // path. Without a route HERE, under `space/:spaceType/:spaceID`, plan
+    // selection is reachable only from inside the registration wizard, which
+    // reads the school it just created out of sessionStorage: an owner who
+    // closed the browser (or who runs two schools) has no way back to it.
+    const route = schoolusRoutes.find((r) => r.path === 'plan');
+    expect(route, 'missing route "plan"').toBeTruthy();
+    expect(typeof route?.loadComponent).toBe('function');
+    expect(route?.data?.['title']).toBe('Plan');
+  });
+
+  it('keeps the plan page out of the five-surface side menu', () => {
+    // REQ:upgrade-entry-point-on-school-home accepts either a menu item or a
+    // button on the home page, and this app chose the button — so the menu
+    // array (asserted item-for-item by school-menu-items.spec.ts) stays the
+    // school's five navigational surfaces.
+    expect(schoolMenuItems.map((i) => i.path)).not.toContain('plan');
+  });
+
   it("'calendar' redirects to 'schedule' rather than rendering a second calendar shell", () => {
     const route = schoolusRoutes.find((r) => r.path === 'calendar');
     expect(route?.redirectTo).toBe('schedule');

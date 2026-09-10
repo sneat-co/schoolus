@@ -17,6 +17,28 @@ export interface CheckoutPlanFacts {
   amount: number;
   currency: string;
   interval: 'month' | 'year';
+  /**
+   * The plan's free trial in days, 0 when it has none.
+   *
+   * OPTIONAL on purpose: the deployed `/v0/checkout/config` did not carry this
+   * field before paymentus' three-tier catalogue shipped, so `undefined` means
+   * "this storefront does not publish trials" and 0 means "no trial". Neither
+   * may be rendered as a trial offer.
+   */
+  trialDays?: number;
+  /**
+   * How many staff the plan admits — 0 meaning UNLIMITED, which is why the
+   * server sends it unconditionally. `undefined` (an older deployment) means
+   * the catalogue publishes no seat model at all, and the page must then claim
+   * no seat count rather than guess one.
+   */
+  staffSeats?: number;
+  /**
+   * The same-numeral price in every presentment currency the Stripe price
+   * carries (`usd`, `eur`, `gbp`), in minor units. `amount`/`currency` stay the
+   * USD base. Absent on older deployments — fall back to `amount`/`currency`.
+   */
+  amounts?: Record<string, number>;
 }
 
 export interface CheckoutConfig {
