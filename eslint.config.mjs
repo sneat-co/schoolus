@@ -7,6 +7,14 @@ export default [
   {
     ignores: [
       '**/dist',
+      // Astro writes generated ambient types (content.d.ts, types.d.ts) into
+      // `<landing>/.astro/` on every `astro build`. They are gitignored and
+      // never authored by us, but they DO trip no-empty-object-type and
+      // triple-slash-reference — so a developer who has built the landing
+      // locally sees a lint failure CI never reproduces (CI runs no
+      // `astro build`). Kept as a repo-wide pattern so future landings are
+      // covered too. Matches the directory, not `*.astro` source files.
+      '**/.astro',
       '**/vite.config.*.timestamp*',
       '**/vitest.config.*.timestamp*',
     ],
