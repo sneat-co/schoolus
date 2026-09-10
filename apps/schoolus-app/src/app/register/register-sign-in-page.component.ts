@@ -108,7 +108,7 @@ import {
               <ion-card-header>
                 <ion-card-title>One step left</ion-card-title>
                 <ion-card-subtitle>
-                  Sign in — your school will be owned by your Sneat account
+                  Sign in — your school will be owned by your Sneat App account
                 </ion-card-subtitle>
               </ion-card-header>
               <ion-card-content>
