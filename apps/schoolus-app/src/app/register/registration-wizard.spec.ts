@@ -67,6 +67,58 @@ describe('RegisterStartPageComponent', () => {
     (again.componentInstance as unknown as { continueToSignIn(): void }).continueToSignIn();
     expect(loadRegistrationDraft()?.requestID).toBe(draft?.requestID);
   });
+
+  it('keeps autofilling the slug across every keystroke, not just the first', () => {
+    const fixture = TestBed.createComponent(RegisterStartPageComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance as unknown as {
+      title: string;
+      slug: string;
+      onTitleChange(value: string): void;
+    };
+
+    // [(ngModel)]="title" desugars to its own (ngModelChange) listener,
+    // registered before the template's explicit (ngModelChange)="onTitleChange($event)"
+    // — so by the time onTitleChange runs, `title` already holds the NEW
+    // value. Simulate that exact ordering: assign `title` first, then call
+    // the handler, for each keystroke.
+    component.title = 'Ag';
+    component.onTitleChange('Ag');
+    expect(component.slug).toBe('ag');
+
+    component.title = 'Agent';
+    component.onTitleChange('Agent');
+    expect(component.slug).toBe('agent');
+
+    component.title = 'Agent Walk Test School';
+    component.onTitleChange('Agent Walk Test School');
+    expect(component.slug).toBe('agent-walk-test-school');
+  });
+
+  it('preserves a hand-typed slug while the title keeps changing', () => {
+    const fixture = TestBed.createComponent(RegisterStartPageComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance as unknown as {
+      title: string;
+      slug: string;
+      onTitleChange(value: string): void;
+    };
+
+    component.title = 'Agent Walk Test School';
+    component.onTitleChange('Agent Walk Test School');
+    expect(component.slug).toBe('agent-walk-test-school');
+
+    // The visitor overwrites the autofilled slug with their own.
+    component.slug = 'my-school';
+
+    component.title = 'Agent Walk Test School Two';
+    component.onTitleChange('Agent Walk Test School Two');
+    expect(component.slug).toBe('my-school');
+
+    component.title = 'Agent Walk Test School Two Three';
+    component.onTitleChange('Agent Walk Test School Two Three');
+    expect(component.slug).toBe('my-school');
+  });
 });
 
 function setupSignIn(options?: {
