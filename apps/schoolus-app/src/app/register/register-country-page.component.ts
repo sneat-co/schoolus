@@ -75,14 +75,22 @@ import {
               </ion-card-subtitle>
             </ion-card-header>
             <ion-card-content>
-              <!-- The shared country selector (searchable, grouped by region).
-                   It lazy-loads assets/data/countries.json, shipped in public/,
-                   and renders its own retry if that fetch fails. -->
-              <sneat-country-input
-                label="Country"
-                [countryID]="countryID()"
-                (countryIDChange)="onCountryChanged($event)"
-              />
+              <!-- The shared country selector (searchable). It lazy-loads
+                   assets/data/countries.json, shipped in public/, and renders
+                   its own retry if that fetch fails.
+
+                   Capped and scrollable: unfiltered it lists 245 countries
+                   inline, which pushed Back and Skip below the fold — a step
+                   whose only escape hatches need scrolling past every country
+                   on earth is a trap. Once a country is picked the control
+                   collapses to a compact dropdown and the cap is moot. -->
+              <div class="country-scroll">
+                <sneat-country-input
+                  label="Country"
+                  [countryID]="countryID()"
+                  (countryIDChange)="onCountryChanged($event)"
+                />
+              </div>
 
               <ion-button
                 expand="block"
@@ -128,6 +136,10 @@ import {
       text-transform: uppercase;
       letter-spacing: 0.06em;
       font-size: 0.7rem;
+    }
+    .country-scroll {
+      max-height: 50vh;
+      overflow-y: auto;
     }
   `,
 })

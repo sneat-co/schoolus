@@ -126,8 +126,12 @@ function normalizeTitle(title: string): string {
             </ion-card-content>
           </ion-card>
 
-          <div class="cols">
-            @if (isAuthenticated() && existing().length) {
+          <!-- The two-column split only exists when there IS an aside;
+               otherwise the sign-in card would sit next to an empty 20rem
+               column, which is the wasted whitespace this layout is meant to
+               avoid. -->
+          <div class="cols" [class.with-aside]="showAside()">
+            @if (showAside()) {
               <div class="aside">
                 <ion-button
                   class="aside-toggle"
@@ -317,17 +321,17 @@ function normalizeTitle(title: string): string {
        placement means DOM order can keep the aside next to the summary on
        narrow screens while it sits to the right here. */
     @media (min-width: 900px) {
-      .cols {
+      .cols.with-aside {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 20rem;
         gap: 0.5rem;
         align-items: start;
       }
-      .cols > .main {
+      .cols.with-aside > .main {
         grid-column: 1;
         grid-row: 1;
       }
-      .cols > .aside {
+      .cols.with-aside > .aside {
         grid-column: 2;
         grid-row: 1;
       }
@@ -369,6 +373,11 @@ export class RegisterSignInPageComponent {
    */
   protected readonly duplicates = computed(() =>
     this.existing().filter((space) => this.isDuplicate(space)),
+  );
+
+  /** There is something to caution about, and an account to caution. */
+  protected readonly showAside = computed(
+    () => this.isAuthenticated() && this.existing().length > 0,
   );
 
   constructor() {
