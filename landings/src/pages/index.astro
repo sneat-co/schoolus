@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import ServiceCard from "../components/ServiceCard.astro";
+import PricingCard from "../components/PricingCard.astro";
 
 const steps = [
   {
@@ -150,6 +151,77 @@ const why = [
     </div>
   </section>
 
+  <!-- Pricing -->
+  <section id="pricing" class="section">
+    <div class="container">
+      <div class="text-center section-head">
+        <p class="eyebrow">Pricing</p>
+        <h2>Simple pricing, priced by staff</h2>
+        <p class="section-sub">
+          Free, Pro and Business are the same School Portal — they differ only
+          in how many staff members can sign in.
+        </p>
+      </div>
+
+      <div class="grid grid-3 featured pricing-grid">
+        <PricingCard
+          name="Free"
+          priceLabel="Free"
+          staffCopy="1 staff member"
+          includesCopy="Classes & groups, student & family rosters, and your weekly lesson schedule."
+          ctaHref="/register/start"
+          ctaLabel="Start free"
+        />
+        <PricingCard
+          name="Pro"
+          priceLabel="€20/month"
+          priceNote="or €200/year"
+          staffCopy="Up to 9 staff members"
+          trialCopy="3-day free trial"
+          includesCopy="Everything in Free, for a bigger staff."
+          ctaHref="/register/start"
+          ctaLabel="Start your trial"
+          highlighted
+        />
+        <PricingCard
+          name="Business"
+          priceLabel="€99/month"
+          priceNote="or €990/year"
+          staffCopy="Unlimited staff members"
+          trialCopy="3-day free trial"
+          includesCopy="Everything in Pro, for a staff of any size."
+          ctaHref="/register/start"
+          ctaLabel="Start your trial"
+        />
+      </div>
+
+      <p class="pricing-savings text-center">
+        2 months free with a yearly subscription.
+      </p>
+      <p class="pricing-currency text-center">
+        Prices shown in EUR. At checkout you'll see the same number in your
+        own currency, where supported.
+      </p>
+
+      <div class="pricing-shared">
+        <div class="pricing-shared-col">
+          <h3>Every paid plan includes</h3>
+          <ul>
+            <li>Priority support from the School Portal team</li>
+            <li>Your subscription supports development</li>
+          </ul>
+        </div>
+        <div class="pricing-shared-col">
+          <h3>Coming to paid plans</h3>
+          <ul>
+            <li><span class="pill pill-soon">Coming</span> Your own subdomain</li>
+            <li><span class="pill pill-soon">Coming</span> Parent & student portal access</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Why -->
   <section id="why" class="section soft">
     <div class="container">
@@ -295,5 +367,51 @@ const why = [
   }
   .cta-band .btn {
     margin-top: var(--space-1);
+  }
+
+  .pricing-grid {
+    max-width: 960px;
+  }
+  .pricing-savings {
+    margin: var(--space-3) 0 0.2rem;
+    font-weight: 700;
+    color: var(--color-text);
+  }
+  .pricing-currency {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+  }
+  .pricing-shared {
+    display: grid;
+    gap: var(--space-3);
+    max-width: 720px;
+    margin: var(--space-4) auto 0;
+  }
+  .pricing-shared-col h3 {
+    font-size: 0.95rem;
+    margin: 0 0 0.6rem;
+    text-align: center;
+  }
+  .pricing-shared-col ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+    justify-items: center;
+  }
+  .pricing-shared-col li {
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  @media (min-width: 640px) {
+    .pricing-shared {
+      grid-template-columns: repeat(2, 1fr);
+    }
   }
 </style>
