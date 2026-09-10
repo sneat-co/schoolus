@@ -74,6 +74,11 @@ const ROUTES = [
   '/space/company/probe-school-id/new-person/teacher',
   '/space/company/probe-school-id/contact/probe-contact-id',
   '/space/company/probe-school-id/invite/teacher',
+  // The upgrade path for a school that already exists
+  // (school-plans-and-billing stage 5). It renders the same plan cards the
+  // wizard's own step does, so it exercises the Stripe client and the
+  // catalogue fetch outside the wizard's sessionStorage context.
+  '/space/company/probe-school-id/plan',
 ];
 
 // Angular runtime errors (NG0201 no-provider, NG04002 no-route, ...). Network

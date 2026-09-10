@@ -10,6 +10,7 @@
     "@angular/forms": ">=22.0.0 <23.0.0",
     "@angular/router": ">=22.0.0 <23.0.0",
     "@ionic/angular": ">=9.0.0 <10.0.0",
+    "@stripe/stripe-js": "^9.0.0",
     "rxjs": "^7.0.0",
     "@sneat/auth-core": "^0.27.0",
     "@sneat/auth-models": "^0.27.0",

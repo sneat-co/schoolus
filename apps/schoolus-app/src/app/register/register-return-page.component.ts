@@ -13,7 +13,7 @@ import { IonNote } from '@ionic/angular/ion-note';
 import { IonSpinner } from '@ionic/angular/ion-spinner';
 import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
-import { CheckoutService } from './checkout.service';
+import { CheckoutService, tierNameOfPlanID } from '@sneat/extension-schoolus-ui';
 import { loadRegisteredResult } from './registration-draft.service';
 
 /**
@@ -63,7 +63,15 @@ import { loadRegisteredResult } from './registration-draft.service';
             </ion-card-content>
           } @else if (state() === 'paid') {
             <ion-card-header>
-              <ion-card-title>🎉 Business is active</ion-card-title>
+              <!-- The plan the payer ACTUALLY bought, from the verified
+                   session's own metadata — never a hardcoded tier name. -->
+              <ion-card-title>
+                @if (planName(); as plan) {
+                  🎉 {{ plan }} is active
+                } @else {
+                  🎉 Your subscription is active
+                }
+              </ion-card-title>
               <!-- Only promise a receipt when the session names the address it
                    would go to. The old copy claimed one unconditionally. -->
               <ion-card-subtitle>
@@ -118,6 +126,16 @@ export class RegisterReturnPageComponent {
   protected readonly detail = signal('');
   /** Empty unless the verified session actually carries a customer email. */
   protected readonly receiptEmail = signal('');
+  /**
+   * The tier that was bought, from the verified session's `plan` metadata.
+   *
+   * Empty when the session carries no plan id — a payer is then told their
+   * subscription is active, which is what the session status actually proves,
+   * rather than being named a tier nobody read back. The page used to render a
+   * literal "🎉 Business is active" for every purchase, which under a
+   * two-paid-tier catalogue tells a Pro buyer they bought something else.
+   */
+  protected readonly planName = signal('');
 
   constructor() {
     const params = this.route.snapshot.queryParamMap;
@@ -132,6 +150,7 @@ export class RegisterReturnPageComponent {
       .then((status) => {
         if (status.status === 'complete' || status.status === 'paid') {
           this.receiptEmail.set(status.customerEmail || '');
+          this.planName.set(tierNameOfPlanID(status.plan) ?? '');
           this.state.set('paid');
         } else {
           this.state.set('not-paid');

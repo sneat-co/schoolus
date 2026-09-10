@@ -1,17 +1,23 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import {
+  ActivatedRoute,
+  convertToParamMap,
+  provideRouter,
+  Router,
+} from '@angular/router';
 import { SneatApiService } from '@sneat/api';
 import { SneatAuthStateService } from '@sneat/auth-core';
 import { ErrorLogger } from '@sneat/core';
-import { BehaviorSubject, of, throwError } from 'rxjs';
-import { CheckoutConfig, CheckoutService } from './checkout.service';
-import { BUSINESS_ADDS, FREE_INCLUDES } from './plan-features';
-import { RegisterCountryPageComponent } from './register-country-page.component';
 import {
-  annualSavingOf,
-  formatMoney,
-  RegisterPlanPageComponent,
-} from './register-plan-page.component';
+  CATALOGUE_THREE_TIERS,
+  CheckoutService,
+  SchoolPlanPickerComponent,
+} from '@sneat/extension-schoolus-ui';
+import { BehaviorSubject, of, throwError } from 'rxjs';
+import { RegisterCountryPageComponent } from './register-country-page.component';
+import { RegisterPlanPageComponent } from './register-plan-page.component';
+import { RegisterReturnPageComponent } from './register-return-page.component';
 import { RegisterStartPageComponent } from './register-start-page.component';
 import { RegisterSignInPageComponent } from './register-sign-in-page.component';
 import {
@@ -472,43 +478,31 @@ describe('RegisterSignInPageComponent', () => {
   });
 });
 
-// The catalogue as it really answers today (verified against
-// GET https://api.sneat.cloud/v0/checkout/config?site=schoolus, 2026-09-10).
-const CATALOGUE: CheckoutConfig = {
-  publishableKey: 'pk_test_x',
-  site: 'schoolus',
-  mode: 'test',
-  plans: [
-    { id: 'schoolus-business', label: 'Business', amount: 1500, currency: 'usd', interval: 'month' },
-    {
-      id: 'schoolus-business-annual',
-      label: 'Business (annual)',
-      amount: 9900,
-      currency: 'usd',
-      interval: 'year',
-    },
-  ],
-};
-
-async function setupPlan(options?: {
-  config?: CheckoutConfig;
-  configFails?: boolean;
-  countryID?: string;
-}) {
+// ---------------------------------------------------------------------------
+// Step 4 — the plan.
+//
+// The CARDS themselves (three tiers, seat lines, trial disclosure, currency,
+// the "coming" group) belong to SchoolPlanPickerComponent and are proved
+// against BOTH catalogue shapes in
+// libs/extensions/schoolus/ui/src/lib/plans/school-plan-picker.component.spec.ts.
+// What is asserted here is the WIZARD's own half: which school the picker is
+// pointed at, which country decides its currency, and where the page sends a
+// visitor who has no school at all.
+// ---------------------------------------------------------------------------
+async function setupPlan(options?: { registered?: boolean; countryID?: string }) {
   sessionStorage.clear();
   seedDraft(options?.countryID ?? 'IE');
-  saveRegisteredResult({
-    spaceID: 'sp1',
-    spaceType: 'company',
-    title: DRAFT_TITLE,
-    publicSlug: 'st-marys-national-school',
-  });
+  if (options?.registered !== false) {
+    saveRegisteredResult({
+      spaceID: 'sp1',
+      spaceType: 'company',
+      title: DRAFT_TITLE,
+      publicSlug: 'st-marys-national-school',
+    });
+  }
 
   const checkout = {
-    fetchConfig: () =>
-      options?.configFails
-        ? Promise.reject(new Error('not sellable'))
-        : Promise.resolve(options?.config ?? CATALOGUE),
+    fetchConfig: () => Promise.resolve(CATALOGUE_THREE_TIERS),
     createSession: () => Promise.resolve({ clientSecret: 'cs', sessionId: 's', mode: 'test' }),
     sessionStatus: () => Promise.resolve({ status: 'complete', mode: 'test' }),
   };
@@ -521,177 +515,163 @@ async function setupPlan(options?: {
       { provide: CheckoutService, useValue: checkout },
     ],
   });
+  // The spy goes on BEFORE the component is created: the "nothing registered"
+  // redirect happens in the constructor, i.e. inside createComponent.
+  const router = TestBed.inject(Router);
+  const navigate = vi.spyOn(router, 'navigate');
   const fixture = TestBed.createComponent(RegisterPlanPageComponent);
   fixture.detectChanges();
   // The catalogue arrives on a promise. A macrotask turn drains the whole
-  // then/catch chain — whenStable alone lands between its links, which is how
-  // the not-sellable branch rendered as neither Business nor its notice.
+  // then/catch chain — whenStable alone lands between its links.
   await new Promise((resolve) => setTimeout(resolve, 0));
   await fixture.whenStable();
   fixture.detectChanges();
   return {
     fixture,
+    router,
+    navigate,
     host: fixture.nativeElement as HTMLElement,
-    component: fixture.componentInstance as unknown as {
-      interval: { (): 'month' | 'year'; set(v: 'month' | 'year'): void };
-    },
+    picker: fixture.debugElement.query(By.directive(SchoolPlanPickerComponent)),
   };
 }
-
-describe('register plan pricing arithmetic', () => {
-  it('formats money in the currency the catalogue names, not a hardcoded dollar sign', () => {
-    // The catalogue's own `currency` decides the symbol. The page used to
-    // print "$" regardless, which is how a page reading "$15" preceded a
-    // €15.00 charge.
-    expect(formatMoney(1500, 'usd')).toContain('15');
-    expect(formatMoney(1500, 'eur')).toContain('15');
-    expect(formatMoney(1500, 'eur')).not.toBe(formatMoney(1500, 'usd'));
-    // Whole amounts lose the noise, fractional ones keep the cents.
-    expect(formatMoney(1500, 'usd')).not.toContain('.00');
-    expect(formatMoney(1550, 'usd')).toContain('.50');
-    // A code Intl rejects must not blank the price out.
-    expect(formatMoney(1500, 'not-a-currency')).toBe('NOT-A-CURRENCY 15');
-  });
-
-  it('computes the annual saving from the catalogue amounts', () => {
-    const monthly = CATALOGUE.plans[0];
-    const annual = CATALOGUE.plans[1];
-    const saving = annualSavingOf(monthly, annual);
-    // 12 × $15 = $180 against $99 → $81, i.e. 45%.
-    expect(saving?.amount).toBe(8100);
-    expect(saving?.percent).toBe(45);
-    expect(saving?.currency).toBe('usd');
-  });
-
-  it('claims no saving where none can be proved', () => {
-    const monthly = CATALOGUE.plans[0];
-    expect(annualSavingOf(monthly, undefined)).toBeUndefined();
-    expect(annualSavingOf(undefined, CATALOGUE.plans[1])).toBeUndefined();
-    // Mixed currencies cannot be subtracted from each other.
-    expect(
-      annualSavingOf(monthly, { ...CATALOGUE.plans[1], currency: 'eur' }),
-    ).toBeUndefined();
-    // An annual price that saves nothing must not advertise a saving.
-    expect(
-      annualSavingOf(monthly, { ...CATALOGUE.plans[1], amount: 18000 }),
-    ).toBeUndefined();
-  });
-});
 
 describe('RegisterPlanPageComponent', () => {
   afterEach(() => clearRegistrationDraft());
 
-  it('puts each plan’s own button inside its own card', async () => {
-    // Founder, 2026-09-10: "'Continue with Free' is outside of free card.
-    // Should be in the card."
+  it('names the school that was just registered', async () => {
     const { host } = await setupPlan();
-    const free = host.querySelector('.free') as HTMLElement;
-    const business = host.querySelector('.business') as HTMLElement;
-    expect(free.textContent).toContain('Continue with Free');
-    expect(business.textContent).toContain('Continue with Business');
-
-    // And nowhere else on the page.
-    const freeButtons = Array.from(host.querySelectorAll('ion-button')).filter((b) =>
-      (b.textContent ?? '').includes('Continue with Free'),
-    );
-    expect(freeButtons).toHaveLength(1);
-    expect(free.contains(freeButtons[0])).toBe(true);
+    expect(host.textContent).toContain(DRAFT_TITLE);
+    expect(host.textContent).toContain('running on Free right now');
   });
 
-  it('orders the Business card details → tabs → price', async () => {
-    // Founder, 2026-09-10: "The pricing details should be below monthly/yearly
-    // tabs. The plan details above tabs probably."
-    const { host } = await setupPlan();
-    const business = host.querySelector('.business') as HTMLElement;
-    const marks = Array.from(
-      business.querySelectorAll('.everything, ion-segment, .price'),
-    ).map((el) => (el.tagName === 'ION-SEGMENT' ? 'tabs' : el.className));
-    expect(marks).toEqual(['everything', 'tabs', 'price']);
+  it('points the plan cards at the space that was just created', async () => {
+    // The entitlement is keyed to this id: pointing the cards at the wrong
+    // one bills a school nobody is looking at.
+    const { picker } = await setupPlan();
+    expect(picker, 'the plan page renders no cards at all').not.toBeNull();
+    const component = picker.componentInstance as unknown as {
+      $spaceIDValue(): string;
+    };
+    expect(component.$spaceIDValue()).toBe('sp1');
   });
 
-  it('lists what Free includes, from the landing’s live claims', async () => {
-    const { host } = await setupPlan();
-    const free = host.querySelector('.free') as HTMLElement;
-    for (const line of FREE_INCLUDES) {
-      expect(free.textContent).toContain(line);
-    }
-  });
-
-  it('claims no Business differentiator while none is sourced', async () => {
-    // The honesty gate: nothing may appear on the Business card that is not in
-    // BUSINESS_ADDS, and BUSINESS_ADDS is empty because no authoritative
-    // Free-vs-Business difference exists anywhere yet.
-    expect(BUSINESS_ADDS).toHaveLength(0);
-    const { host } = await setupPlan();
-    const business = host.querySelector('.business') as HTMLElement;
-    expect(business.textContent).toContain('Everything in Free');
-    expect(business.querySelector('ul.includes')).toBeNull();
-    expect(business.textContent).toContain('differ only in price');
-  });
-
-  it('renders every Business line that IS sourced, and only those', async () => {
-    // The seam the founder's decision lands on: a line added to BUSINESS_ADDS
-    // renders, with no other change to the page.
-    const { host } = await setupPlan();
-    const business = host.querySelector('.business') as HTMLElement;
-    const rendered = Array.from(business.querySelectorAll('ul.includes li')).map((li) =>
-      (li.textContent ?? '').trim(),
-    );
-    expect(rendered).toEqual([...BUSINESS_ADDS]);
-  });
-
-  it('prices in the catalogue’s currency and names it', async () => {
-    const { host } = await setupPlan();
-    const business = host.querySelector('.business') as HTMLElement;
-    expect((business.querySelector('.price') as HTMLElement).textContent).toContain(
-      formatMoney(1500, 'usd'),
-    );
-    expect((business.querySelector('.billing') as HTMLElement).textContent).toContain(
-      'Billed monthly in USD',
+  it('quotes the currency of the country given on step 2', async () => {
+    const { picker } = await setupPlan({ countryID: 'IE' });
+    const host = picker.nativeElement as HTMLElement;
+    expect((host.querySelector('.pro .billing') as HTMLElement).textContent).toContain(
+      'Billed monthly in EUR',
     );
   });
 
-  it('switches to the annual price and shows the saving as a real number', async () => {
-    const { host, component, fixture } = await setupPlan();
-    component.interval.set('year');
+  it('knows the school is on Free — it was created seconds ago', async () => {
+    const { picker } = await setupPlan();
+    expect((picker.nativeElement as HTMLElement).textContent).toContain(
+      'Your current plan',
+    );
+  });
+
+  it('sends a visitor with nothing registered back to step 1', async () => {
+    // A deep link into /register/plan has no school to bill for.
+    const { navigate, host } = await setupPlan({ registered: false });
+    expect(navigate).toHaveBeenCalledWith(['/register/start'], { replaceUrl: true });
+    expect(host.querySelector('schoolus-plan-picker')).toBeNull();
+  });
+
+  it('continues to the welcome step when the visitor stays on Free', async () => {
+    const { picker, navigate, fixture } = await setupPlan();
+    (picker.componentInstance as { freeChosen: { emit(): void } }).freeChosen.emit();
     fixture.detectChanges();
+    expect(navigate).toHaveBeenCalledWith(['/register/welcome'], { replaceUrl: true });
+  });
+});
 
-    const business = host.querySelector('.business') as HTMLElement;
-    expect((business.querySelector('.price') as HTMLElement).textContent).toContain(
-      formatMoney(9900, 'usd'),
-    );
-    expect((business.querySelector('.billing') as HTMLElement).textContent).toContain(
-      'Billed yearly in USD',
-    );
-    const saving = business.querySelector('.saving') as HTMLElement;
-    expect(saving.textContent).toContain(formatMoney(8100, 'usd'));
-    expect(saving.textContent).toContain('45%');
+// ---------------------------------------------------------------------------
+// The return page — what the payer is told they bought.
+// ---------------------------------------------------------------------------
+async function setupReturn(status: {
+  status: string;
+  plan?: string | null;
+  customerEmail?: string | null;
+}) {
+  sessionStorage.clear();
+  saveRegisteredResult({
+    spaceID: 'sp1',
+    spaceType: 'company',
+    title: DRAFT_TITLE,
+  });
+  const checkout = {
+    fetchConfig: () => Promise.resolve(CATALOGUE_THREE_TIERS),
+    createSession: () => Promise.resolve({ clientSecret: 'cs', sessionId: 's', mode: 'test' }),
+    sessionStatus: () => Promise.resolve({ ...status, mode: 'test' }),
+  };
+  TestBed.configureTestingModule({
+    imports: [RegisterReturnPageComponent],
+    providers: [
+      provideRouter(wizardRoutes),
+      errorLoggerProvider,
+      { provide: CheckoutService, useValue: checkout },
+      {
+        provide: ActivatedRoute,
+        useValue: {
+          snapshot: {
+            queryParamMap: convertToParamMap({ session_id: 'cs_test_1', mode: 'test' }),
+          },
+        },
+      },
+    ],
+  });
+  const fixture = TestBed.createComponent(RegisterReturnPageComponent);
+  fixture.detectChanges();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await fixture.whenStable();
+  fixture.detectChanges();
+  return { fixture, host: fixture.nativeElement as HTMLElement };
+}
+
+describe('RegisterReturnPageComponent', () => {
+  it('names the tier that was actually bought', async () => {
+    // The page used to render a literal "🎉 Business is active" for every
+    // purchase — which, once the catalogue sells two paid tiers, tells a Pro
+    // buyer they bought something else.
+    const pro = await setupReturn({ status: 'complete', plan: 'schoolus-pro' });
+    expect(pro.host.textContent).toContain('Pro is active');
+    expect(pro.host.textContent).not.toContain('Business is active');
   });
 
-  it('warns a non-US buyer that Stripe may charge another currency', async () => {
-    // The catalogue publishes USD and takes no country parameter, yet embedded
-    // Checkout charged €15.00 to an Irish buyer on 2026-09-10. The page warns
-    // rather than inventing a figure it cannot source.
-    const { host } = await setupPlan({ countryID: 'IE' });
-    const fx = host.querySelector('.fx') as HTMLElement;
-    expect(fx).not.toBeNull();
-    expect(fx.textContent).toContain('Prices are set in USD');
-    expect(fx.textContent).toContain('local equivalent');
-    // No invented EUR figure anywhere on the page.
-    expect(host.textContent).not.toContain('€');
+  it('names Business when Business is what was bought, annual included', async () => {
+    const business = await setupReturn({
+      status: 'complete',
+      plan: 'schoolus-business-annual',
+    });
+    expect(business.host.textContent).toContain('Business is active');
   });
 
-  it('does not warn a US buyer about a conversion that will not happen', async () => {
-    const { host } = await setupPlan({ countryID: 'US' });
-    expect(host.querySelector('.fx')).toBeNull();
+  it('claims no tier when the session carries none', async () => {
+    const { host } = await setupReturn({ status: 'complete', plan: null });
+    expect(host.textContent).toContain('Your subscription is active');
+    expect(host.textContent).not.toContain('Pro is active');
+    expect(host.textContent).not.toContain('Business is active');
   });
 
-  it('renders Free alone, with no dead buy button, when nothing is sellable', async () => {
-    const { host } = await setupPlan({ configFails: true });
-    expect(host.querySelector('.free')).not.toBeNull();
-    expect(host.querySelector('.business')).toBeNull();
-    expect(host.textContent).toContain('Continue with Free');
-    expect(host.textContent).not.toContain('Continue with Business');
-    expect(host.textContent).toContain('Paid plans are being set up');
+  it('promises a receipt to the address the session names', async () => {
+    const { host } = await setupReturn({
+      status: 'complete',
+      plan: 'schoolus-pro',
+      customerEmail: 'principal@example.ie',
+    });
+    expect(host.textContent).toContain('principal@example.ie');
+    expect(host.textContent).toContain('emailing your receipt');
+  });
+
+  it('promises no receipt when the session names no address', async () => {
+    const { host } = await setupReturn({ status: 'complete', plan: 'schoolus-pro' });
+    expect(host.textContent).not.toContain('receipt');
+    expect(host.textContent).toContain('your payment is confirmed');
+  });
+
+  it('says plainly that an incomplete session was not charged', async () => {
+    const { host } = await setupReturn({ status: 'open' });
+    expect(host.textContent).toContain('Payment not confirmed');
+    expect(host.textContent).toContain('You have not been charged');
   });
 });
