@@ -34,7 +34,12 @@ bootstrapApplication(App, {
     // `as SneatApp`: the template's placeholder appId isn't in @sneat/core's
     // SneatApp union yet. Remove the cast once @sneat/core allows any string
     // (or once the renamed app's id is registered).
-    provideAppInfo({ appId: 'schoolus' as SneatApp, appTitle: 'Schoolus.app' }),
+    //
+    // appTitle drives every page's document.title (via @sneat/app-public's
+    // PageTitleService/SneatTitleStrategy: "${routeTitle} @ ${appTitle}").
+    // "School Portal" matches the product brand shown in the page header and
+    // the school-portal.app domain — "Schoolus.app" was the old internal name.
+    provideAppInfo({ appId: 'schoolus' as SneatApp, appTitle: 'School Portal' }),
     provideRouter([...appRoutes, ...authRoutes]),
     provideRolesByType(undefined),
   ],

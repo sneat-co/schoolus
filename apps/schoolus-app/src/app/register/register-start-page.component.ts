@@ -142,6 +142,15 @@ export class RegisterStartPageComponent {
   protected slug = '';
   protected countryID = '';
 
+  // The slug we last derived from the title, so onTitleChange can tell an
+  // autofilled slug from a hand-typed one without re-deriving it from
+  // `this.title` — by the time the handler runs, [(ngModel)]="title" has
+  // already assigned the NEW value to `this.title` (its own ngModelChange
+  // listener is registered first, in attribute order), so comparing against
+  // slugifyName(this.title) always matched and autofill died after the
+  // first keystroke.
+  private autoSlug = '';
+
   // Returning to this step (the preview's "Edit" link, a reload) restores
   // everything typed so far — including the draft's requestID, which must
   // stay stable across the whole attempt.
@@ -152,13 +161,20 @@ export class RegisterStartPageComponent {
       this.title = this.draft.title;
       this.slug = this.draft.slug;
       this.countryID = this.draft.countryID;
+      // Only resume autofill tracking if the restored slug was never
+      // hand-edited (still exactly what the title would derive) — otherwise
+      // a hand-typed slug must stay untouched by further title edits.
+      if (this.draft.slug === slugifyName(this.draft.title)) {
+        this.autoSlug = this.draft.slug;
+      }
     }
   }
 
   protected onTitleChange(value: string): void {
     // Only autofill while the visitor has not typed their own slug.
-    if (!this.slug || this.slug === slugifyName(this.title)) {
-      this.slug = slugifyName(value);
+    if (!this.slug || this.slug === this.autoSlug) {
+      this.autoSlug = slugifyName(value);
+      this.slug = this.autoSlug;
     }
   }
 
