@@ -108,7 +108,12 @@ import {
               <ion-note>school-portal.app/s/{{ slug || 'your-school' }}</ion-note>
             </p>
 
-            <ion-button expand="block" [disabled]="!title.trim()" (click)="continueToCountry()">
+            <ion-button
+              class="continue"
+              expand="block"
+              [disabled]="!title.trim()"
+              (click)="continueToCountry()"
+            >
               Continue
             </ion-button>
           </ion-card-content>

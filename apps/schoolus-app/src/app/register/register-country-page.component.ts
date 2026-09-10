@@ -93,13 +93,14 @@ import {
               </div>
 
               <ion-button
+                class="continue"
                 expand="block"
                 [disabled]="!countryID()"
                 (click)="continueToSignIn()"
               >
                 Continue
               </ion-button>
-              <ion-button expand="block" fill="clear" size="small" (click)="back()">
+              <ion-button class="back" expand="block" fill="clear" size="small" (click)="back()">
                 ← Back
               </ion-button>
               <!-- Never trap the funnel on one optional field: the backend
@@ -107,7 +108,7 @@ import {
                    list failed to load must still be able to reach their
                    school. -->
               <p class="ion-text-center">
-                <ion-button fill="clear" size="small" color="medium" (click)="skip()">
+                <ion-button class="skip" fill="clear" size="small" color="medium" (click)="skip()">
                   Skip for now
                 </ion-button>
               </p>
