@@ -149,7 +149,14 @@ Claims MUST be limited to what
 The "free to start" claim MUST be retained only while a Free plan genuinely exists.
 It does today: the registration wizard's plan step treats Free as the default state
 ("Free is simply what you already are") and renders only Free when the paid
-storefront is not sellable, so the claim is accurate and MUST NOT be weakened.
+storefront is not sellable, so the claim is accurate and MUST NOT be weakened. The
+full lineup this claim sits beside — Free (1 staff member), Pro (up to 9 staff,
+$20/month or $200/year) and Business (unlimited staff, $99/month or $990/year),
+each with a 3-day free trial — is specified by
+[school-plans-and-billing](../school-plans-and-billing/README.md), which is this
+claim's pricing source of truth. Any price, seat count or trial term this page or
+any landing page states MUST match that Feature rather than being typed here a
+second time.
 
 ## Acceptance Criteria
 
@@ -205,9 +212,11 @@ storefront is not sellable, so the claim is accurate and MUST NOT be weakened.
   describes what it may honestly say while that product does not exist. **The
   `backstage` Feature must be amended to match**, or the correction will be reverted by
   the next reader who checks the tree for consistency.
-- **Pricing source** — `apps/schoolus-app/src/app/register/register-plan-page.component.ts`
-  and `checkout.service.ts`; paid prices come from the platform catalogue rather than
-  being hardcoded in the landing.
+- **Pricing source** — [school-plans-and-billing](../school-plans-and-billing/README.md)
+  is the pricing source of truth (Free/Pro/Business tiers, trial and seat rules);
+  the live mechanism is `apps/schoolus-app/src/app/register/register-plan-page.component.ts`
+  and `checkout.service.ts`, which read paid prices from the platform catalogue
+  rather than the landing hardcoding them.
 
 ## Not Doing
 
