@@ -16,7 +16,6 @@ import { IonList } from '@ionic/angular/ion-list';
 import { IonNote } from '@ionic/angular/ion-note';
 import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
-import { CountryInputComponent } from '@sneat/components';
 import {
   loadRegistrationDraft,
   newDraftRequestID,
@@ -32,6 +31,12 @@ import {
  * sign-in wall before any value, which is where registrations die. Here the
  * visitor invests in their school first; sign-in comes at the commit step,
  * with everything they typed still on screen.
+ *
+ * The country selector used to sit on this step, immediately above the
+ * Continue button. Founder, 2026-09-10: "country selection should be separate
+ * step … it's confusing" — a picker that expands a searchable list in place,
+ * directly above the button that leaves the page, reads as part of the button.
+ * It now has its own step, and this one asks two questions.
  */
 @Component({
   selector: 'schoolus-register-start-page',
@@ -53,7 +58,6 @@ import {
     IonItem,
     IonInput,
     IonNote,
-    CountryInputComponent,
   ],
   template: `
     <ion-header>
@@ -72,6 +76,7 @@ import {
       <div class="focused">
         <ion-card>
           <ion-card-header>
+            <p class="step"><ion-note>Step 1 of 3</ion-note></p>
             <ion-card-title>Your school</ion-card-title>
             <ion-card-subtitle>
               Staff become members of the school; students and parents are customers.
@@ -97,21 +102,13 @@ import {
                   [(ngModel)]="slug"
                 />
               </ion-item>
-              <!-- The shared country selector (searchable, grouped by region)
-                   instead of a bare two-letter text box. It lazy-loads
-                   assets/data/countries.json, shipped in public/. -->
-              <sneat-country-input
-                label="Country"
-                [countryID]="countryID"
-                (countryIDChange)="countryID = $event"
-              />
             </ion-list>
 
             <p>
               <ion-note>school-portal.app/s/{{ slug || 'your-school' }}</ion-note>
             </p>
 
-            <ion-button expand="block" [disabled]="!title.trim()" (click)="continueToSignIn()">
+            <ion-button expand="block" [disabled]="!title.trim()" (click)="continueToCountry()">
               Continue
             </ion-button>
           </ion-card-content>
@@ -133,6 +130,12 @@ import {
     .wordmark span {
       color: var(--ion-color-primary);
     }
+    .step {
+      margin: 0 0 0.25rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-size: 0.7rem;
+    }
   `,
 })
 export class RegisterStartPageComponent {
@@ -140,7 +143,6 @@ export class RegisterStartPageComponent {
 
   protected title = '';
   protected slug = '';
-  protected countryID = '';
 
   // The slug we last derived from the title, so onTitleChange can tell an
   // autofilled slug from a hand-typed one without re-deriving it from
@@ -160,7 +162,6 @@ export class RegisterStartPageComponent {
     if (this.draft) {
       this.title = this.draft.title;
       this.slug = this.draft.slug;
-      this.countryID = this.draft.countryID;
       // Only resume autofill tracking if the restored slug was never
       // hand-edited (still exactly what the title would derive) — otherwise
       // a hand-typed slug must stay untouched by further title edits.
@@ -178,7 +179,7 @@ export class RegisterStartPageComponent {
     }
   }
 
-  protected continueToSignIn(): void {
+  protected continueToCountry(): void {
     const title = this.title.trim();
     if (!title) {
       return;
@@ -186,9 +187,12 @@ export class RegisterStartPageComponent {
     saveRegistrationDraft({
       title,
       slug: this.slug.trim(),
-      countryID: this.countryID.trim().toUpperCase(),
+      // The country belongs to the next step now, so this step must carry the
+      // existing one through untouched — coming back here to fix a typo in the
+      // name must not silently discard a country already chosen.
+      countryID: this.draft?.countryID || '',
       requestID: this.draft?.requestID || newDraftRequestID(),
     });
-    void this.router.navigate(['/register/sign-in']);
+    void this.router.navigate(['/register/country']);
   }
 }

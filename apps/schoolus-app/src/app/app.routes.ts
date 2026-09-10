@@ -55,6 +55,16 @@ export const appRoutes: Route[] = [
         data: { title: 'Register a school' },
       },
       {
+        // Its own step since 2026-09-10: sharing the start screen made the
+        // selector read as part of the Continue button.
+        path: 'country',
+        loadComponent: () =>
+          import('./register/register-country-page.component').then(
+            (m) => m.RegisterCountryPageComponent,
+          ),
+        data: { title: 'Where is your school?' },
+      },
+      {
         path: 'sign-in',
         loadComponent: () =>
           import('./register/register-sign-in-page.component').then(
