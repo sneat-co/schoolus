@@ -64,7 +64,15 @@ import { loadRegisteredResult } from './registration-draft.service';
           } @else if (state() === 'paid') {
             <ion-card-header>
               <ion-card-title>🎉 Business is active</ion-card-title>
-              <ion-card-subtitle>Thank you — your receipt is on its way by email</ion-card-subtitle>
+              <!-- Only promise a receipt when the session names the address it
+                   would go to. The old copy claimed one unconditionally. -->
+              <ion-card-subtitle>
+                @if (receiptEmail(); as email) {
+                  Thank you — Stripe is emailing your receipt to {{ email }}
+                } @else {
+                  Thank you — your payment is confirmed
+                }
+              </ion-card-subtitle>
             </ion-card-header>
             <ion-card-content>
               <ion-button expand="block" (click)="continueToWelcome()">Continue</ion-button>
@@ -108,6 +116,8 @@ export class RegisterReturnPageComponent {
 
   protected readonly state = signal<'checking' | 'paid' | 'not-paid'>('checking');
   protected readonly detail = signal('');
+  /** Empty unless the verified session actually carries a customer email. */
+  protected readonly receiptEmail = signal('');
 
   constructor() {
     const params = this.route.snapshot.queryParamMap;
@@ -121,6 +131,7 @@ export class RegisterReturnPageComponent {
       .sessionStatus(sessionId, params.get('mode') ?? undefined)
       .then((status) => {
         if (status.status === 'complete' || status.status === 'paid') {
+          this.receiptEmail.set(status.customerEmail || '');
           this.state.set('paid');
         } else {
           this.state.set('not-paid');

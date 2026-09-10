@@ -39,6 +39,7 @@ const ROUTES = [
   '/',
   '/login',
   '/register/start',
+  '/register/country',
   '/register/sign-in',
   '/register/plan',
   '/register/welcome',
