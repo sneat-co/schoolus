@@ -13,9 +13,6 @@ overrides:
   '@angular/compiler': 22.1.3
   '@angular/common': 22.1.3
   '@angular/animations': 22.1.3
-  # Dedup @sneat/* to a single version so extension packages that peer-pin older
-  # ranges don't pull duplicate copies, which would fracture DI class/token
-  # identity across the bundle. Mirrors the sneat-apps setup.
   '@sneat/api-firebase-auth': 0.27.0
   '@sneat/api-public': 0.27.0
   '@sneat/api': 0.27.0
@@ -44,7 +41,7 @@ overrides:
   '@sneat/space-services': 0.27.0
   '@sneat/ui': 0.27.0
   '@sneat/wizard': 0.27.0
-
+  js-yaml: ">=4.3.2"
 allowBuilds:
   '@firebase/util': true
   '@parcel/watcher': true
