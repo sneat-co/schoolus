@@ -56,8 +56,9 @@ pnpm exec nx run-many -t lint test build
 ## Landing site (`landings/`)
 
 Static Astro marketing site for `school-portal.app`, deployed to Cloudflare
-(Workers static assets) with an edge Worker routing reserved public paths to the
-landing and everything else to the root-mounted Angular app. See
+(Workers static assets, assets-only: no Worker script) with `_redirects` and the
+SPA fallback routing `/` to the landing and everything else to the root-mounted
+Angular app. See
 [`docs/HOSTING.md`](docs/HOSTING.md). A preview is currently deployed at
 `https://schoolus.<account>.workers.dev`; the `school-portal.app` custom-domain
 attach is pending a `Zone:DNS:Edit`-scoped token (see HOSTING.md).
