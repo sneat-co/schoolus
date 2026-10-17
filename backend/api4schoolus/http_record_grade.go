@@ -16,7 +16,7 @@ func httpPostRecordGrade(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var response facade4schoolus.RecordGradeResponse
-	if response, err = facade4schoolus.RecordGrade(ctx, request); err != nil {
+	if response, err = recordGrade(ctx, request); err != nil {
 		apicore.ReturnError(ctx, w, r, err)
 		return
 	}

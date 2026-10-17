@@ -16,7 +16,7 @@ func httpPostCreateClass(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var response facade4schoolus.CreateClassResponse
-	if response, err = facade4schoolus.CreateClass(ctx, request); err != nil {
+	if response, err = createClass(ctx, request); err != nil {
 		apicore.ReturnError(ctx, w, r, err)
 		return
 	}

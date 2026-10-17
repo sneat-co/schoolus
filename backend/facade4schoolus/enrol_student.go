@@ -51,7 +51,7 @@ func EnrolStudent(ctx facade.ContextWithUser, request EnrolStudentRequest) (resp
 	if err = request.Validate(); err != nil {
 		return
 	}
-	err = dal4schoolus.RunSchoolusSpaceWorker(ctx, request.SpaceRequest,
+	err = runSchoolusSpaceWorker(ctx, request.SpaceRequest,
 		func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, _ *dal4schoolus.SchoolusSpaceWorkerParams) error {
 			dbo := &dbo4schoolus.EnrolmentDbo{
 				WithSpaceIDs:     dbmodels.WithSingleSpaceID(request.SpaceID),
