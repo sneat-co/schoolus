@@ -54,7 +54,7 @@ func CreateClass(ctx facade.ContextWithUser, request CreateClassRequest) (respon
 	if err = request.Validate(); err != nil {
 		return
 	}
-	err = dal4schoolus.RunSchoolusSpaceWorker(ctx, request.SpaceRequest,
+	err = runSchoolusSpaceWorker(ctx, request.SpaceRequest,
 		func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *dal4schoolus.SchoolusSpaceWorkerParams) error {
 			return createClassTx(ctx, request, tx, params, &response)
 		})

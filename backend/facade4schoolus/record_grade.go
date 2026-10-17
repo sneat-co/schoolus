@@ -56,7 +56,7 @@ func RecordGrade(ctx facade.ContextWithUser, request RecordGradeRequest) (respon
 	if gradedBy == "" {
 		gradedBy = string(ctx.User().GetUserID())
 	}
-	err = dal4schoolus.RunSchoolusSpaceWorker(ctx, request.SpaceRequest,
+	err = runSchoolusSpaceWorker(ctx, request.SpaceRequest,
 		func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, _ *dal4schoolus.SchoolusSpaceWorkerParams) error {
 			dbo := &dbo4schoolus.GradeDbo{
 				WithSpaceIDs:      dbmodels.WithSingleSpaceID(request.SpaceID),

@@ -16,7 +16,7 @@ func httpPostEnrolStudent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var response facade4schoolus.EnrolStudentResponse
-	if response, err = facade4schoolus.EnrolStudent(ctx, request); err != nil {
+	if response, err = enrolStudent(ctx, request); err != nil {
 		apicore.ReturnError(ctx, w, r, err)
 		return
 	}

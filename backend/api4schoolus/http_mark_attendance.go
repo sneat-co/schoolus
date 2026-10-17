@@ -16,7 +16,7 @@ func httpPostMarkAttendance(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var response facade4schoolus.MarkAttendanceResponse
-	if response, err = facade4schoolus.MarkAttendance(ctx, request); err != nil {
+	if response, err = markAttendance(ctx, request); err != nil {
 		apicore.ReturnError(ctx, w, r, err)
 		return
 	}
