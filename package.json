@@ -63,6 +63,11 @@
     "@sneat/extension-contactus": "^0.14.0",
     "@sneat/extension-contactus-ui": "^0.14.0"
   },
+  "pnpm": {
+    "overrides": {
+      "js-yaml": ">=4.3.2"
+    }
+  },
   "devDependencies": {
     "@analogjs/vite-plugin-angular": "2.7.0",
     "@analogjs/vitest-angular": "2.7.0",
