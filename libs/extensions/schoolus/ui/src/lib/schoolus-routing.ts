@@ -2,6 +2,10 @@ import { Route } from '@angular/router';
 import { calendariusRoutes } from '@sneat/extension-calendarius';
 import { ISchoolContactsRouteData } from './pages/contacts/school-contacts-page.component';
 import { inviteRoleGuard, newPersonRoleGuard } from './role-param.guard';
+// Pulls the ISchoolusService watch* augmentation into every compilation that
+// loads these routes, including the app build (which follows imports rather
+// than the UI lib's `include`).
+import './schoolus-reads';
 import {
   SchoolRoleParent,
   SchoolRoleStudent,
@@ -80,6 +84,56 @@ export const schoolusRoutes: Route[] = [
     loadComponent: () =>
       import('./pages/home/schoolus-space-home-page.component').then(
         (m) => m.SchoolusSpaceHomePageComponent,
+      ),
+  },
+  {
+    // Counts for classes and enrolments. Not `home`: the overview stays the
+    // way in to the five school surfaces and deliberately renders no counts.
+    path: 'dashboard',
+    data: { title: 'Dashboard' },
+    loadComponent: () =>
+      import('./pages/dashboard/schoolus-dashboard-page.component').then(
+        (m) => m.SchoolusDashboardPageComponent,
+      ),
+  },
+  {
+    path: 'classes',
+    data: { title: 'Classes' },
+    loadComponent: () =>
+      import('./pages/classes/schoolus-classes-page.component').then(
+        (m) => m.SchoolusClassesPageComponent,
+      ),
+  },
+  {
+    path: 'classes/new',
+    data: { title: 'New class' },
+    loadComponent: () =>
+      import('./pages/classes/schoolus-new-class-page.component').then(
+        (m) => m.SchoolusNewClassPageComponent,
+      ),
+  },
+  {
+    path: 'class/:classID',
+    data: { title: 'Class' },
+    loadComponent: () =>
+      import('./pages/class/schoolus-class-page.component').then(
+        (m) => m.SchoolusClassPageComponent,
+      ),
+  },
+  {
+    path: 'class/:classID/enrol',
+    data: { title: 'Enrol students' },
+    loadComponent: () =>
+      import('./pages/class/schoolus-enrol-student-page.component').then(
+        (m) => m.SchoolusEnrolStudentPageComponent,
+      ),
+  },
+  {
+    path: 'class/:classID/attendance',
+    data: { title: 'Attendance' },
+    loadComponent: () =>
+      import('./pages/class/schoolus-attendance-page.component').then(
+        (m) => m.SchoolusAttendancePageComponent,
       ),
   },
   {

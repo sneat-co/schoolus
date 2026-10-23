@@ -29,7 +29,7 @@
     </ion-select>
   </ion-item>
 
-  <!-- School Portal home for the selected space. -->
+  <!-- School overview for the selected space. -->
   <ion-item
     tappable
     [routerLink]="spacePageUrl('home')"
@@ -39,6 +39,31 @@
   >
     <ion-icon name="home-outline" slot="start" />
     <ion-label>School Portal</ion-label>
+  </ion-item>
+
+  <!-- Academic MVP (classes, roster, attendance). Outside schoolMenuItems:
+       that array is the five contact/group/schedule surfaces and is asserted
+       item-for-item. People is those contact surfaces, not a separate item. -->
+  <ion-item
+    tappable
+    [routerLink]="spacePageUrl('dashboard')"
+    routerDirection="root"
+    [disabled]="$disabled()"
+    (click)="closeMenu()"
+  >
+    <ion-icon name="school-outline" slot="start" />
+    <ion-label>Dashboard</ion-label>
+  </ion-item>
+
+  <ion-item
+    tappable
+    [routerLink]="spacePageUrl('classes')"
+    routerDirection="root"
+    [disabled]="$disabled()"
+    (click)="closeMenu()"
+  >
+    <ion-icon name="easel-outline" slot="start" />
+    <ion-label>Classes</ion-label>
   </ion-item>
 
   <!-- The school's sections — the same array the overview's Menu card shows. -->

@@ -84,7 +84,11 @@ describe('schoolusRoutes', () => {
   });
 
   it('exposes the person-details, add-person and invite routes', () => {
-    for (const path of ['contact/:contactID', 'new-person/:role', 'invite/:role']) {
+    for (const path of [
+      'contact/:contactID',
+      'new-person/:role',
+      'invite/:role',
+    ]) {
       expect(
         schoolusRoutes.some((r) => r.path === path),
         `missing route "${path}"`,
@@ -113,6 +117,27 @@ describe('schoolusRoutes', () => {
         `missing route "${path}"`,
       ).toBe(true);
     }
+  });
+
+  it('mounts the class, roster and attendance screens', () => {
+    // Brought across from the MVP screens branch. `home` stays the overview;
+    // the counts live on `dashboard` so the two do not overwrite each other.
+    for (const path of [
+      'dashboard',
+      'classes',
+      'classes/new',
+      'class/:classID',
+      'class/:classID/enrol',
+      'class/:classID/attendance',
+    ]) {
+      expect(
+        schoolusRoutes.some((r) => r.path === path),
+        `missing route "${path}"`,
+      ).toBe(true);
+    }
+    expect(
+      schoolusRoutes.find((r) => r.path === 'home')?.loadComponent,
+    ).toEqual(expect.any(Function));
   });
 
   it('mounts the plan page for a school that already exists', () => {
@@ -292,7 +317,9 @@ describe('staff-only boundary binds every routed page component, not just one', 
         '`member` role, which puts a learner on the invite path whose claim ' +
         'grants whole-school read',
     ).not.toContain('create_member');
-    expect(code, `${file} contains "createMember"`).not.toContain('createMember');
+    expect(code, `${file} contains "createMember"`).not.toContain(
+      'createMember',
+    );
     expect(
       code,
       `${file} contains "invitePersonToSpace" — sneat-club's create-a-person ` +
@@ -337,16 +364,18 @@ describe('Group vocabulary never leaks into the rendered interface', () => {
     ).not.toContain('team');
   });
 
-  it.each(htmlFiles)('%s never renders a raw group: or group-name: tag', (file) => {
-    const html = routedPageSources[file];
-    expect(
-      html,
-      `${file} renders a raw "group:" tag — a Group's id/name must be shown ` +
-        'via group.name / group.groupID, never the reserved role string itself',
-    ).not.toContain('group:');
-    expect(
-      html,
-      `${file} renders a raw "group-name:" tag`,
-    ).not.toContain('group-name:');
-  });
+  it.each(htmlFiles)(
+    '%s never renders a raw group: or group-name: tag',
+    (file) => {
+      const html = routedPageSources[file];
+      expect(
+        html,
+        `${file} renders a raw "group:" tag — a Group's id/name must be shown ` +
+          'via group.name / group.groupID, never the reserved role string itself',
+      ).not.toContain('group:');
+      expect(html, `${file} renders a raw "group-name:" tag`).not.toContain(
+        'group-name:',
+      );
+    },
+  );
 });

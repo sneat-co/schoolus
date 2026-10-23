@@ -84,6 +84,33 @@ import { schoolMenuItems } from '../../school-menu-items';
         }
       </ion-card>
 
+      <!-- Classes, roster and attendance. Their own card, outside
+           schoolMenuItems (that array stays the five navigational surfaces).
+           No counts here — those live on the dashboard. -->
+      <ion-card class="last-child-no-border">
+        <ion-item color="divider" lines="full">
+          <ion-label color="medium">Classes</ion-label>
+        </ion-item>
+        <ion-item
+          tappable
+          [routerLink]="spacePageUrl('dashboard')"
+          routerDirection="root"
+          detail="true"
+        >
+          <ion-icon name="school-outline" slot="start" />
+          <ion-label>Dashboard</ion-label>
+        </ion-item>
+        <ion-item
+          tappable
+          [routerLink]="spacePageUrl('classes')"
+          routerDirection="root"
+          detail="true"
+        >
+          <ion-icon name="easel-outline" slot="start" />
+          <ion-label>Classes</ion-label>
+        </ion-item>
+      </ion-card>
+
       <!-- The way to a paid plan, from the school's own home screen
            (school-plans-and-billing REQ:upgrade-entry-point-on-school-home).
            Its own card, deliberately outside schoolMenuItems: that array is
