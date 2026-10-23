@@ -1,0 +1,25 @@
+<ion-searchbar
+  placeholder="Filter by name"
+  [(ngModel)]="$filterText"
+  [debounce]="150"
+/>
+<ion-list>
+  @for (contact of $filtered(); track contact.id) {
+    <ion-item>
+      <ion-checkbox
+        justify="start"
+        labelPlacement="end"
+        [checked]="isSelected(contact.id)"
+        (ionChange)="toggle(contact.id, $event.detail.checked)"
+      >
+        {{ contactTitle(contact) }}
+      </ion-checkbox>
+    </ion-item>
+  } @empty {
+    <ion-item lines="none">
+      <ion-label class="ion-text-wrap">
+        <p>No matching people.</p>
+      </ion-label>
+    </ion-item>
+  }
+</ion-list>

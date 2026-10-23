@@ -7,6 +7,14 @@ export default [
   {
     ignores: [
       '**/dist',
+      // Astro writes generated ambient types (content.d.ts, types.d.ts) into
+      // `<landing>/.astro/` on every `astro build`. They are gitignored and
+      // never authored by us, but they DO trip no-empty-object-type and
+      // triple-slash-reference — so a developer who has built the landing
+      // locally sees a lint failure CI never reproduces (CI runs no
+      // `astro build`). Kept as a repo-wide pattern so future landings are
+      // covered too. Matches the directory, not `*.astro` source files.
+      '**/.astro',
       '**/vite.config.*.timestamp*',
       '**/vitest.config.*.timestamp*',
     ],
@@ -21,44 +29,34 @@ export default [
           allow: ['^.*/eslint(\\.base)?\\.config\\.[cm]?[jt]s$'],
           depConstraints: [
             {
-              sourceTag: 'scope:schoolus',
-              onlyDependOnLibsWithTags: ['scope:schoolus'],
+              sourceTag: 'layer:contract',
+              onlyDependOnLibsWithTags: ['layer:contract', 'scope:foundation'],
             },
             {
-              sourceTag: 'type:contract',
-              onlyDependOnLibsWithTags: ['type:contract', 'scope:foundation'],
-            },
-            {
-              // per-extension scope (scope:schoolus) is deliberately NOT allowed:
-              // -internal carries it, so allowing it would defeat the load-bearing
-              // `type:shared MUST NOT depend on type:internal` rule. Shared reaches
-              // its own contract via type:contract.
-              sourceTag: 'type:shared',
+              sourceTag: 'layer:ui',
               onlyDependOnLibsWithTags: [
-                'type:contract',
-                'type:shared',
+                'layer:contract',
+                'layer:ui',
                 'scope:foundation',
               ],
             },
             {
-              sourceTag: 'type:internal',
+              sourceTag: 'layer:runtime',
               onlyDependOnLibsWithTags: [
-                'type:contract',
-                'type:shared',
-                'type:internal',
+                'layer:contract',
+                'layer:ui',
+                'layer:runtime',
                 'scope:foundation',
-                'scope:schoolus',
               ],
             },
             {
-              // The app is the composition root: it may consume every tier,
-              // including type:internal (to wire provider factories at bootstrap).
+              // The app is the composition root and wires the private runtime.
               sourceTag: 'type:app',
               onlyDependOnLibsWithTags: [
                 'type:lib',
-                'type:contract',
-                'type:shared',
-                'type:internal',
+                'layer:contract',
+                'layer:ui',
+                'layer:runtime',
               ],
             },
             {

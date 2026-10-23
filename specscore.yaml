@@ -1,0 +1,7 @@
+# SpecScore Repo Config Schema: https://specscore.md/repo-config
+
+project:
+    title: schoolus
+    host: github.com
+    org: sneat-co
+    repo: schoolus

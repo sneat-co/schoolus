@@ -1,16 +1,14 @@
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
-import {
-  IonApp,
-  IonContent,
-  IonHeader,
-  IonMenu,
-  IonRouterOutlet,
-  IonSplitPane,
-  IonTitle,
-  IonToolbar,
-} from '@ionic/angular/standalone';
+import { IonApp } from '@ionic/angular/ion-app';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonMenu } from '@ionic/angular/ion-menu';
+import { IonRouterOutlet } from '@ionic/angular/ion-router-outlet';
+import { IonSplitPane } from '@ionic/angular/ion-split-pane';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { BaseAppComponent } from '@sneat/app';
 import { AuthMenuItemComponent } from '@sneat/auth-ui';
 import { filter, map } from 'rxjs';
@@ -25,7 +23,7 @@ import { filter, map } from 'rxjs';
   selector: 'schoolus-root',
   template: `
     <ion-app>
-      <ion-split-pane contentId="main">
+      <ion-split-pane contentId="main" [when]="splitPaneWhen()">
         <ion-menu menuId="mainMenu" contentId="main" #menu>
           <ion-header>
             <ion-toolbar color="light">
@@ -73,5 +71,22 @@ export class App extends BaseAppComponent {
   // On a space route, render the space-specific side menu via the named outlet.
   protected readonly showRouteMenu = computed(() =>
     this.currentUrl().startsWith('/space/'),
+  );
+
+  // Focused routes render without the side pane: registration is entered from
+  // the marketing landing and should read as a continuation of it — one job,
+  // no app chrome — rather than a page deep inside the app.
+  private readonly isFocusedRoute = computed(
+    () =>
+      this.currentUrl().startsWith('/register') ||
+      // The login page with the side pane open showed a weird, empty panel —
+      // there is nothing to put in a menu before sign-in.
+      this.currentUrl().startsWith('/login'),
+  );
+
+  // ion-split-pane's `when` accepts a media query or a boolean; `false` keeps
+  // the pane collapsed even on wide screens, which is what focused mode needs.
+  protected readonly splitPaneWhen = computed(() =>
+    this.isFocusedRoute() ? false : '(min-width: 992px)',
   );
 }

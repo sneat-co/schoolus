@@ -13,16 +13,12 @@
     "lib": ["es2020", "dom"],
     "skipLibCheck": true,
     "skipDefaultLibCheck": true,
-    "baseUrl": ".",
     "paths": {
-      "@sneat/extension-schoolus-contract": [
-        "./libs/extensions/schoolus/contract/src/index.ts"
+      "@sneat/extension-schoolus-ui": [
+        "./libs/extensions/schoolus/ui/src/index.ts"
       ],
-      "@sneat/extension-schoolus-shared": [
-        "./libs/extensions/schoolus/shared/src/index.ts"
-      ],
-      "@sneat/extension-schoolus-internal": [
-        "./libs/extensions/schoolus/internal/src/index.ts"
+      "@sneat/extension-schoolus": [
+        "./libs/extensions/schoolus/runtime/src/index.ts"
       ]
     }
   },

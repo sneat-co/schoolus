@@ -4,7 +4,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
 <BaseLayout
   title="Music school software — School Portal for music academies"
-  description="Music school software for small academies: one school portal with parent, student and teacher portals for lessons, timetable, attendance, messaging and fees. Free to start."
+  description="Music school software for small academies: rosters of teachers and pupils, ensembles and groups, and your weekly lesson schedule. Staff sign-in today, family sign-in coming. Free to start."
 >
   <!-- Hero -->
   <section class="hero">
@@ -15,13 +15,12 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         lesson in tune.
       </h1>
       <p class="lede">
-        School Portal is family-first music school software for small academies —
-        instrument lessons, timetable, attendance, messaging and fees in one
-        place. Every school gets its own portal at
-        <strong>your-school.school-portal.app</strong>.
+        School Portal is music school software for small academies — your
+        teachers and pupils, the ensembles and groups you teach them in, and your
+        weekly lesson schedule, in one place you can open on any phone.
       </p>
       <div class="cta-row">
-        <a class="btn btn-primary" href="/login">Start your school portal</a>
+        <a class="btn btn-primary" href="/register/start">Start your school portal</a>
         <a class="btn btn-secondary" href="/#how-it-works">See how it works</a>
       </div>
       <p class="microcopy">📱 Mobile-first · 🔒 Privacy-first · 🆓 Free to start</p>
@@ -42,46 +41,45 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       <div class="grid grid-3">
         <div class="portal-card">
           <span class="portal-icon" aria-hidden="true">🎻</span>
-          <h3>Lessons & timetable</h3>
+          <h3>Lessons & schedule</h3>
           <p>
-            Schedule weekly lessons per teacher and instrument, and take
-            attendance from any phone.
+            Lay out your week by day and see each lesson with the teacher and pupils on it — one-to-one and group alike.
           </p>
         </div>
         <div class="portal-card">
-          <span class="portal-icon" aria-hidden="true">💬</span>
-          <h3>Messaging & documents</h3>
+          <span class="portal-icon" aria-hidden="true">🎼</span>
+          <h3>Ensembles & groups</h3>
           <p>
-            Share practice notes, sheet music and recital details, and message
-            families in seconds.
+            Name the groups your school actually teaches — Wednesday Ensemble, Saturday Choir — and see who is in each.
           </p>
         </div>
         <div class="portal-card">
-          <span class="portal-icon" aria-hidden="true">💳</span>
-          <h3>Fees made simple</h3>
+          <span class="portal-icon" aria-hidden="true">👥</span>
+          <h3>Teachers & pupils</h3>
           <p>
-            Track lesson and term fees so families always know what's due — no
-            spreadsheets.
+            One roster of people, sliced three ways: who teaches here, who learns here, and who to call about a child.
           </p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Three portals -->
+  <!-- Who signs in today -->
   <section class="section soft">
     <div class="container">
       <div class="text-center section-head">
-        <p class="eyebrow">One portal, three views</p>
-        <h2>Parent portal, student portal and teacher portal</h2>
+        <p class="eyebrow">Who signs in today</p>
+        <h2>Built for the people who run the school</h2>
         <p class="section-sub">
-          The parent portal keeps families in the loop, the student portal shows
-          each learner their lessons and practice, and the teacher portal lets
-          tutors take attendance and message families in seconds.
+          Today School Portal is for your staff — owners, administrators and teachers sign in with their own
+          accounts and share one view of the school. Parent and student sign-in
+          is coming: a family should see their own child and nobody else's, and
+          doing that properly needs an access model we are building rather than a
+          screen that merely hides the rest.
         </p>
       </div>
       <div class="text-center">
-        <a class="btn btn-primary" href="/login">Start your school portal</a>
+        <a class="btn btn-primary" href="/register/start">Start your school portal</a>
       </div>
     </div>
   </section>

@@ -1,12 +1,13 @@
 import { Component } from '@angular/core';
-import {
-  IonButtons,
-  IonContent,
-  IonHeader,
-  IonMenuButton,
-  IonTitle,
-  IonToolbar,
-} from '@ionic/angular/standalone';
+import { RouterLink } from '@angular/router';
+import { IonButton } from '@ionic/angular/ion-button';
+import { IonButtons } from '@ionic/angular/ion-buttons';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonIcon } from '@ionic/angular/ion-icon';
+import { IonMenuButton } from '@ionic/angular/ion-menu-button';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { UserRequiredFieldsService } from '@sneat/auth-ui';
 import { SpacesCardComponent } from '@sneat/space-components';
 import { SpaceService } from '@sneat/space-services';
@@ -23,6 +24,9 @@ import { SpaceService } from '@sneat/space-services';
     IonContent,
     IonButtons,
     IonMenuButton,
+    IonButton,
+    IonIcon,
+    RouterLink,
     SpacesCardComponent,
   ],
   // SpaceService and UserRequiredFieldsService are @Injectable() (not
@@ -40,6 +44,12 @@ import { SpaceService } from '@sneat/space-services';
     </ion-header>
     <ion-content class="ion-padding">
       <sneat-spaces-card />
+      <!-- The entry point into registration. Without it the /register page is
+           an orphan, which the screen-flow standard treats as unfinished. -->
+      <ion-button expand="block" fill="outline" routerLink="/register">
+        <ion-icon name="add-outline" slot="start" />
+        Register a school
+      </ion-button>
     </ion-content>
   `,
 })

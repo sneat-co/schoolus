@@ -1,0 +1,23 @@
+<ion-header>
+  <ion-toolbar color="light">
+    <ion-buttons slot="start">
+      <ion-back-button [text]="null" [defaultHref]="$defaultBackUrl()" />
+    </ion-buttons>
+    <ion-title
+      >🗓️ Schedule
+      @if ($space().brief?.title) {
+        &#64; {{ $space().brief?.title }}
+      }
+    </ion-title>
+    <ion-buttons slot="end">
+      <ion-menu-button menu="mainMenu" />
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <!-- No schoolus-side empty state here: calendarius' own week view already
+       renders an honest per-weekday "Nothing scheduled yet" — see this
+       component's header comment for why a second one is not added. -->
+  <sneat-calendar [$space]="$space()" [tab]="'week'" />
+</ion-content>

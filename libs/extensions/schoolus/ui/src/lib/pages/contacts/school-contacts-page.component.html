@@ -1,0 +1,101 @@
+<ion-header>
+  <ion-toolbar color="light">
+    <ion-buttons slot="start">
+      <ion-back-button [text]="null" [defaultHref]="$defaultBackUrl()" />
+    </ion-buttons>
+    <ion-title
+      >{{ $pageData().emoji }} {{ $pageData().title }}
+      @if ($space().brief?.title) {
+        &#64; {{ $space().brief?.title }}
+      }
+    </ion-title>
+    <ion-buttons slot="end">
+      <ion-button
+        [routerLink]="$addUrl()"
+        routerDirection="forward"
+        [attr.aria-label]="'Add ' + $pageData().createRole"
+      >
+        Add
+      </ion-button>
+      @if ($pageData().inviteRole; as inviteRole) {
+        <ion-button
+          [routerLink]="spacePageUrl('invite/' + inviteRole)"
+          routerDirection="forward"
+        >
+          Invite
+        </ion-button>
+      }
+      <ion-menu-button menu="mainMenu" />
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-card class="last-child-no-border">
+    @if ($error(); as error) {
+      <ion-item lines="none">
+        <ion-text color="danger" role="alert">{{ error }}</ion-text>
+      </ion-item>
+    } @else if ($contacts(); as contacts) {
+      @for (contact of contacts; track contact.id) {
+        <ion-item
+          tappable
+          [routerLink]="spacePageUrl('contact/' + contact.id)"
+          routerDirection="forward"
+          detail="true"
+        >
+          <ion-label>
+            <h2>{{ contactTitle(contact) }}</h2>
+            @if (visibleRoles(contact).length) {
+              <p>
+                @for (role of visibleRoles(contact); track role) {
+                  <ion-badge color="light" style="margin-right: 0.25rem">{{
+                    role
+                  }}</ion-badge>
+                }
+              </p>
+            }
+          </ion-label>
+          @if (notJoined(contact)) {
+            <ion-badge slot="end" color="medium">not joined yet</ion-badge>
+          }
+        </ion-item>
+      } @empty {
+        <!-- An empty list is not the same thing as a missing capability: this
+             school simply has nobody on this roster yet, so the state names the
+             gap and offers the one action that closes it. -->
+        <ion-item lines="none">
+          <ion-label class="ion-text-wrap">
+            <h2>No {{ $lowerTitle() }} yet</h2>
+            <p>Add your first one and they will show up here.</p>
+          </ion-label>
+        </ion-item>
+        <ion-item lines="none">
+          <ion-button
+            [routerLink]="$addUrl()"
+            routerDirection="forward"
+            size="default"
+          >
+            <ion-icon name="person-add-outline" slot="start" />
+            Add {{ $pageData().createRole }}
+          </ion-button>
+          @if ($pageData().inviteRole; as inviteRole) {
+            <ion-button
+              [routerLink]="spacePageUrl('invite/' + inviteRole)"
+              routerDirection="forward"
+              size="default"
+              fill="outline"
+            >
+              <ion-icon name="mail-outline" slot="start" />
+              Invite {{ inviteRole }}
+            </ion-button>
+          }
+        </ion-item>
+      }
+    } @else {
+      <ion-item lines="none">
+        <ion-skeleton-text [animated]="true" style="width: 60%" />
+      </ion-item>
+    }
+  </ion-card>
+</ion-content>

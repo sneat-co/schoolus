@@ -3,6 +3,8 @@ import "../styles/tokens.css";
 import "../styles/global.css";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
+import GoogleAnalytics from "@sneat/astro/components/GoogleAnalytics.astro";
+import { gaMeasurementId } from "../config/site";
 
 interface Props {
   title?: string;
@@ -13,8 +15,15 @@ interface Props {
 
 const {
   title = "School Portal — school management software for language, music & tutoring schools",
+  // Only index.astro relies on this default — every other page passes its
+  // own. Kept in the same honest shape those pages use: rosters + groups +
+  // schedule are what v1 actually has, staff sign in today, and family
+  // sign-in is coming rather than here. It must NOT claim attendance,
+  // messaging or fees — none of those exist in any form yet (see the v1
+  // plan's Section B) — nor call parent/student access a "portal", since
+  // that noun is reserved for the staff surfaces that actually sign in.
   description =
-    "Family-first school management software: a school portal with parent, student and teacher portals for timetable, attendance, messaging and fees. Free to start.",
+    "Family-first school management software for small academies: rosters of teachers, students and parents, the groups you teach them in, and your weekly schedule. Staff sign-in today, family sign-in coming. Free to start.",
   image = "/og.png",
 } = Astro.props;
 
@@ -55,6 +64,8 @@ const siteName = "School Portal";
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={imageUrl} />
+
+    <GoogleAnalytics id={gaMeasurementId} />
   </head>
   <body>
     <a class="visually-hidden" href="#main">Skip to content</a>
