@@ -9,9 +9,9 @@ import (
 // Data lives under /spaces/{spaceID}/ext/schoolus/...
 const ExtensionID = "schoolus"
 
-// SlugNamespace is the slugs namespace School Portal claims public school URLs
+// SlugKind is the slugs namespace School Portal claims public school URLs
 // in, e.g. school-portal.app/s/st-marys-national-school.
-const SlugNamespace = "schoolus:space"
+const SlugKind = "space"
 
 // SpaceRegistrationProfile declares what registering a school means.
 //
@@ -25,6 +25,6 @@ const SlugNamespace = "schoolus:space"
 // Space already existed, created through the generic Sneat "new space" button,
 // and never recorded its own module marker on it. See sneat-specs decision 0006.
 var SpaceRegistrationProfile = extension.SpaceRegistrationProfile{
-	SpaceType:     coretypes.SpaceTypeCompany,
-	SlugNamespace: SlugNamespace,
+	SpaceType: coretypes.SpaceTypeCompany,
+	SlugKind:  SlugKind,
 }

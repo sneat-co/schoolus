@@ -20,8 +20,8 @@ func TestSpaceRegistrationProfile(t *testing.T) {
 	if got := SpaceRegistrationProfile.SpaceType; got != coretypes.SpaceTypeCompany {
 		t.Errorf("SpaceType = %q, want %q", got, coretypes.SpaceTypeCompany)
 	}
-	if got := SpaceRegistrationProfile.SlugNamespace; got != SlugNamespace {
-		t.Errorf("SlugNamespace = %q, want %q", got, SlugNamespace)
+	if got := SpaceRegistrationProfile.SlugKind; got != SlugKind {
+		t.Errorf("SlugKind = %q, want %q", got, SlugKind)
 	}
 	if err := SpaceRegistrationProfile.Validate(); err != nil {
 		t.Errorf("SpaceRegistrationProfile.Validate() = %v, want nil", err)
