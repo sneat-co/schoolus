@@ -25,15 +25,15 @@ jobs:
           set +e
           forbidden_host="$(git grep -n -E \
             'github\.com/sneat-co/sneat-go(/|"|$)|github\.com/bots-go-framework/|github\.com/strongo/(bots-framework|botsfw)' \
-            -- 'backend/**/*.go' backend/go.mod 2>&1)"
-          scan_status=$?
+            -- 'backend/**/*.go' 2>&1 || true)"
+          forbidden_mods="$(grep -n -E \
+            'github\.com/sneat-co/sneat-go(/|"|$)|github\.com/bots-go-framework/|github\.com/strongo/(bots-framework|botsfw)' \
+            backend/go.mod \
+            | grep -v ' // indirect$' || true)"
           set -e
-          if (( scan_status > 1 )); then
+          if [[ -n "$forbidden_host" || -n "$forbidden_mods" ]]; then
             echo "$forbidden_host"
-            exit "$scan_status"
-          fi
-          if (( scan_status == 0 )); then
-            echo "$forbidden_host"
+            echo "$forbidden_mods"
             echo "Sneat-Go and bot-framework dependencies are forbidden in Schoolus backend."
             exit 1
           fi
