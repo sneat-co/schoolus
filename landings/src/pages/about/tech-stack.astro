@@ -1,0 +1,53 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const title = "How School Portal is built | School Portal";
+const description = "How School Portal combines an Astro website with Angular, Ionic, Sneat school spaces, and DALgo for school records.";
+const url = new URL(Astro.url.pathname, Astro.site).toString();
+const schema = {
+  "@context": "https://schema.org",
+  "@type": "AboutPage",
+  name: title,
+  url,
+  description,
+  breadcrumb: {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: new URL("/", Astro.site).toString() },
+      { "@type": "ListItem", position: 2, name: "Tech stack", item: url },
+    ],
+  },
+};
+---
+
+<BaseLayout title={title} description={description}>
+  <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+  <section class="section">
+    <div class="container prose">
+      <nav aria-label="Breadcrumb"><a href="/">Home</a> / Tech stack</nav>
+      <p class="eyebrow">About School Portal</p>
+      <h1>Built around a school's real relationships</h1>
+      <p>A tech stack is the set of tools used to build and run a product. School Portal helps small language, music, and tutoring schools keep staff, students, families, groups, and the weekly schedule connected.</p>
+
+      <h2>This website</h2>
+      <p>Astro creates the public pages as static HTML served by Cloudflare. That gives each explanation its own shareable URL while the signed-in school workspace can use the same domain.</p>
+
+      <h2>The product</h2>
+      <p>The staff app uses Angular and Ionic. School-specific classes and groups sit within a Sneat space, while the Go backend uses DALgo for school records. The timetable draws on the shared calendar extension rather than a separate school-only calendar.</p>
+
+      <h2>Our tools used here</h2>
+      <p><a href="https://sneat.co">Sneat</a> gives each school its space and shared app foundation. <a href="https://calendarius.app">Calendarius</a> provides schedule routes; <a href="https://contactius.app">Contactius</a> supplies the people model. <a href="https://dalgo.io">DALgo</a> is used by the school backend's data access code.</p>
+
+      <p><strong>Related projects:</strong> <a href="https://book-online.app">Bookius</a> focuses on appointment and resource booking.</p>
+      <p class="back"><a href="/">← Back to School Portal</a></p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .prose { max-width: 720px; }
+  .prose h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); margin-bottom: var(--space-3); }
+  .prose h2 { font-size: 1.25rem; margin-top: var(--space-4); }
+  .prose nav { margin-bottom: var(--space-3); }
+  .back { margin-top: var(--space-4); font-weight: 600; }
+</style>
