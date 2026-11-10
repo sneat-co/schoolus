@@ -1,0 +1,6 @@
+# School Portal
+
+School Portal helps small academies manage people, groups, and schedules.
+
+- Home: https://school-portal.app/
+- Tech stack: https://school-portal.app/about/tech-stack/
