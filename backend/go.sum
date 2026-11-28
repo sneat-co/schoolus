@@ -72,6 +72,8 @@ github.com/sneat-co/sneat-core-modules v0.128.15 h1:xv4yimle1s6FoTG8iEO4txXt6OGW
 github.com/sneat-co/sneat-core-modules v0.128.15/go.mod h1:KAQkLwKowoIttTON5ynbW4PTkRhCt6mqygSQv6eUUDI=
 github.com/sneat-co/sneat-core-modules v0.129.2 h1:r2ax0aoLRD7vkVdaKRzA1KyVqOOTcgpk/WZX7IDeqww=
 github.com/sneat-co/sneat-core-modules v0.129.2/go.mod h1:CFGEBqgQfY0uTeGqIlx6qAEuJ5ZmooVxTQ0a/UoLa7c=
+github.com/sneat-co/sneat-core-modules v0.129.4 h1:AGTt8/BlPa40ea1fWEIUd02VUZUwLw5qtJhWlEGJgnA=
+github.com/sneat-co/sneat-core-modules v0.129.4/go.mod h1:BbaouhJAMkfvTr7rxdAs9CJBefbtFqH6ZTDn+pJ+gto=
 github.com/sneat-co/sneat-ext-contracts/contactus v0.12.12 h1:NdMmVsNo3HZ8aYTHgFZhZlD1aYE7LgglrzzFTa8942M=
 github.com/sneat-co/sneat-ext-contracts/contactus v0.12.12/go.mod h1:Wz8hTMTrB06/TseQvlplzSS95rIH7Q44uOyQ+VCY6wA=
 github.com/sneat-co/sneat-ext-contracts/contactus v0.12.14-0.20261102200843-5369c566c639 h1:aPM02qzqhkTMnqo4fmtCM2cAGD7EdK2oGXGVl4vv1Uo=
@@ -124,6 +126,8 @@ github.com/sneat-co/sneat-go-core v0.84.2 h1:zy+gt1bcMUPxtkF7uBQ6+xE8pJ60GA9ig4S
 github.com/sneat-co/sneat-go-core v0.84.2/go.mod h1:jKuBcssnI61Ya0wU/v2fjBIYY+woKwzmm5+/ePGnz4U=
 github.com/sneat-co/sneat-go-core v0.85.1 h1:16KdOw7NSAiq2JzkxooTzl2sBXG44he2/cmX3nRxJ6A=
 github.com/sneat-co/sneat-go-core v0.85.1/go.mod h1:yTJxCD1KHO3RTNu9buwr07BlesVGcw9Ur+gBAjKSnGw=
+github.com/sneat-co/sneat-go-core v0.85.2 h1:yEaX7jBJA+3zyGYycxne9GK1w21q5+pvf66i22sZgPE=
+github.com/sneat-co/sneat-go-core v0.85.2/go.mod h1:rmxXOpYy9MlU6wKV61q8KCx+Sb+nZKpgkmmQe4DClCY=
 github.com/stretchr/objx v0.1.0/go.mod h1:HFkY916IF+rwdDfMAkV7OtwuqBVzrE8GR6GFx+wExME=
 github.com/stretchr/testify v1.5.1/go.mod h1:5W2xD1RspED5o8YsWQXVCued0rvSQ+mT+I5cxcmMvtA=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
@@ -160,6 +164,8 @@ github.com/strongo/validation v0.0.17 h1:xIYI58B+82ai7vBJc4wKpj2KLDFC9L/PpkzmSZH
 github.com/strongo/validation v0.0.17/go.mod h1:95QitYgp3A+Yq5p5dpylCgFi6nglCIkUcF8pC7Xh3qw=
 github.com/strongo/validation v0.0.18 h1:RlSCPsgAYaNU+jl4XDhbaQQn4fNoyNGIUd/fh5EcfXM=
 github.com/strongo/validation v0.0.18/go.mod h1:lyS4a8AddH+6xB7omJN6Ycx/oetqTkQD7vJvDQ71+EI=
+github.com/strongo/validation v0.0.19 h1:oUGIS2OAlHnl7cR8U5xJVZWYy8NYcfegTVy1dTGx50Y=
+github.com/strongo/validation v0.0.19/go.mod h1:lyS4a8AddH+6xB7omJN6Ycx/oetqTkQD7vJvDQ71+EI=
 go.uber.org/mock v0.6.0 h1:hyF9dfmbgIX5EfOdasqLsWD6xqpNZlXblLB/Dbnwv3Y=
 go.uber.org/mock v0.6.0/go.mod h1:KiVJ4BqZJaMj4svdfmHM0AUx4NJYO8ZNpPnZn1Z+BBU=
 go.yaml.in/yaml/v3 v3.0.5 h1:N6y/pJk8buWs9NY5ERU2HSMfm+IuD/OtfdAnq6kESPw=
