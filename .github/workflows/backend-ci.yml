@@ -14,7 +14,7 @@ on:
 jobs:
   architecture:
     name: Architecture guard
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event.repository.private && vars.CI_RUNS_ON) || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v6
       - name: Reject forbidden implementation dependencies
@@ -61,7 +61,7 @@ jobs:
     needs: architecture
     # Pin the last known-good shared workflow revision: newer main currently
     # references an action outside this repository's selected-actions allowlist.
-    uses: strongo/cicd/.github/workflows/workflow.yml@v1.25.2
+    uses: strongo/cicd/.github/workflows/workflow.yml@v1.27.0
     permissions:
       contents: write
     secrets:
