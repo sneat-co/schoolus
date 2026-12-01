@@ -3,10 +3,10 @@ module github.com/sneat-co/schoolus/backend
 go 1.27.0
 
 require (
-	github.com/dal-go/dalgo v0.104.2
-	github.com/dal-go/record v0.1.5
-	github.com/sneat-co/sneat-core-modules v0.135.4
-	github.com/sneat-co/sneat-go-core v0.87.2
+	github.com/dal-go/dalgo v0.104.3
+	github.com/dal-go/record v0.1.6-0.20261201094123-a7001b3b931a
+	github.com/sneat-co/sneat-core-modules v0.135.8
+	github.com/sneat-co/sneat-go-core v0.87.5
 	github.com/strongo/strongoapp v0.31.75
 	github.com/strongo/validation v0.0.19
 )
@@ -14,7 +14,7 @@ require (
 require (
 	github.com/RoaringBitmap/roaring/v2 v2.30.0 // indirect
 	github.com/alexsergivan/transliterator v1.0.1 // indirect
-	github.com/bits-and-blooms/bitset v1.24.6 // indirect
+	github.com/bits-and-blooms/bitset v1.29.0 // indirect
 	github.com/bots-go-framework/bots-fw-store v0.14.2 // indirect
 	github.com/crediterra/money v0.4.2 // indirect
 	github.com/mschoch/smat v0.2.0 // indirect
