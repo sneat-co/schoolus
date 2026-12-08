@@ -4,15 +4,15 @@ packages:
 overrides:
   '@angular-devkit/core': 22.3.0
   '@angular-devkit/schematics': 22.3.0
-  '@angular/router': 22.3.0
-  '@angular/platform-server': 22.3.0
-  '@angular/platform-browser-dynamic': 22.3.0
-  '@angular/platform-browser': 22.3.0
-  '@angular/forms': 22.3.0
-  '@angular/core': 22.3.0
-  '@angular/compiler': 22.3.0
-  '@angular/common': 22.3.0
-  '@angular/animations': 22.3.0
+  '@angular/router': 22.3.2
+  '@angular/platform-server': 22.3.2
+  '@angular/platform-browser-dynamic': 22.3.2
+  '@angular/platform-browser': 22.3.2
+  '@angular/forms': 22.3.2
+  '@angular/core': 22.3.2
+  '@angular/compiler': 22.3.2
+  '@angular/common': 22.3.2
+  '@angular/animations': 22.3.2
   # Dedup @sneat/* to a single version so extension packages that peer-pin older
   # ranges don't pull duplicate copies, which would fracture DI class/token
   # identity across the bundle. Mirrors the sneat-apps setup.
