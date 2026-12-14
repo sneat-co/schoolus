@@ -4,11 +4,9 @@ import { test, expect } from '@playwright/test';
  * The registration journey up to the commit point, walked as a visitor walks
  * it: form, country, then the summary they sign in underneath.
  *
- * Deliberately stops before "Create". Everything up to that press is
- * null-action — nothing is created and nobody is charged — so the whole walk
- * runs UNAUTHENTICATED, with no credentials of any kind. Creating a school
- * needs a real account and leaves a real record; that belongs with the
- * authenticated harness (plan task 15), not here.
+ * Stops before school creation. The sign-in and signup submissions use
+ * synthetic credentials and intercepted Firebase responses, so the browser
+ * remains unauthenticated throughout the walk.
  *
  * NOTE: like smoke.spec.ts, this file is currently run by NO workflow —
  * frontend-ci.yml runs lint/test/build, and prod-smoke.yml names only
@@ -29,6 +27,22 @@ test('start → country → sign-in carries the draft and summarises it exactly 
 }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (e) => pageErrors.push(String(e)));
+
+  // Keep the built app's Firebase callbacks in the loop with local responses.
+  // Block every other request to the auth API, including any mail action.
+  await page.route(/\/identitytoolkit\.googleapis\.com\//, (route) => route.abort());
+  const emailSignIn = /\/identitytoolkit\.googleapis\.com\/v1\/accounts:signInWithPassword\?/;
+  let finishSignIn!: () => void;
+  const requestPending = new Promise<void>((resolve) => {
+    finishSignIn = resolve;
+  });
+  await page.route(emailSignIn, async (route) => {
+    await requestPending;
+    await route.fulfill({ status: 400, json: { error: { code: 400, message: 'INVALID_PASSWORD' } } });
+  });
+  await page.route(/\/v1\/accounts:signUp\?/, (route) =>
+    route.fulfill({ status: 400, json: { error: { code: 400, message: 'EMAIL_EXISTS' } } }),
+  );
 
   // ── Step 1: the form, with no mention of an account ────────────────────────
   await page.goto('/register/start');
@@ -83,7 +97,55 @@ test('start → country → sign-in carries the draft and summarises it exactly 
 
   // Signup-at-submit: the form filled without an account, and sign-in is
   // asked for only now.
-  await expect(signInPage).toContainText('Continue with Google');
+  const signIn = signInPage.locator('sneat-sign-in');
+  await expect(signIn.getByRole('button', { name: 'Continue with Google' })).toBeEnabled();
+  await expect(signIn.getByRole('button', { name: 'Sign in & continue' })).toBeEnabled();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn.getByLabel('Email address').fill('visitor@example.test');
+  await signIn.getByLabel('Password').fill('test-password');
+  const edit = signInPage.getByRole('button', { name: 'Edit details' });
+  const countryEdit = signInPage.getByRole('button', { name: 'Change country' });
+  try {
+    await Promise.all([
+      page.waitForRequest(emailSignIn),
+      signIn.getByRole('button', { name: 'Sign in & continue' }).click(),
+    ]);
+    await expect(edit).toBeDisabled();
+    await expect(countryEdit).toBeDisabled();
+    const attemptedPath = await page.evaluate(() => new Promise<string>((resolve) => {
+      window.addEventListener('popstate', () => resolve(location.pathname), { once: true });
+      window.history.back();
+    }));
+    expect(attemptedPath).toBe('/register/country');
+    await expect(page).toHaveURL(/\/register\/sign-in$/);
+    await expect(summary).toContainText(SCHOOL);
+  } finally {
+    finishSignIn();
+  }
+  await expect(signIn.getByRole('alert')).toHaveText('Check your email and password and try again.');
+  await expect(edit).toBeEnabled();
+  await expect(countryEdit).toBeEnabled();
+  await signIn.getByRole('button', { name: "I'm new here — create an account" }).click();
+  await expect(signIn.getByLabel('Password')).toHaveAttribute('autocomplete', 'new-password');
+  await expect(signIn.getByLabel('Email address')).toHaveValue('visitor@example.test');
+  await signIn.getByLabel('Password').fill('test-password');
+  await signIn.getByRole('button', { name: 'Create account & continue' }).click();
+  await expect(signIn.getByRole('alert')).toHaveText(
+    'Sign in or reset your password if you already have an account.',
+  );
+  await expect(signInPage.getByRole('button', { name: `Create ${SCHOOL}`, exact: true })).toHaveCount(0);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/register\/country$/);
+  await expect(countryPage).toContainText(SCHOOL);
+  await countryPage.locator('ion-button.continue').click();
+  await expect(page).toHaveURL(/\/register\/sign-in$/);
+
+  await page.reload();
+  await expect(summary).toContainText(SCHOOL);
+  await expect(summary).toContainText('IE');
+  await expect(signIn.getByRole('button', { name: 'Sign in & continue' })).toBeEnabled();
 
   // Nothing on the page presents this school a second time as something else:
   // an anonymous visitor has no schools to caution about, so there is no aside.
@@ -102,4 +164,12 @@ test('a deep link into the country step with no draft restarts the wizard', asyn
   await expect(page.locator('schoolus-register-start-page')).toBeAttached();
 
   expect(pageErrors, `uncaught page errors:\n${pageErrors.join('\n')}`).toEqual([]);
+});
+
+test('a sign-in deep link without a draft offers to start registration', async ({ page }) => {
+  await page.goto('/register/sign-in');
+  const signInPage = page.locator('schoolus-register-sign-in-page');
+  await expect(signInPage.locator('sneat-sign-in')).toHaveCount(0);
+  await signInPage.getByRole('button', { name: 'Start your registration' }).click();
+  await expect(page).toHaveURL(/\/register\/start$/);
 });

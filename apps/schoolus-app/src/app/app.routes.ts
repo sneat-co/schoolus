@@ -1,5 +1,6 @@
 import { Route } from '@angular/router';
 import { sneatAuthGuard } from '@sneat/auth-core';
+import type { RegisterSignInPageComponent } from './register/register-sign-in-page.component';
 
 export const appRoutes: Route[] = [
   {
@@ -66,6 +67,7 @@ export const appRoutes: Route[] = [
       },
       {
         path: 'sign-in',
+        canDeactivate: [(page: RegisterSignInPageComponent) => page.canLeaveSignIn()],
         loadComponent: () =>
           import('./register/register-sign-in-page.component').then(
             (m) => m.RegisterSignInPageComponent,

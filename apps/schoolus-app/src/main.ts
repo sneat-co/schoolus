@@ -1,6 +1,6 @@
 // Main entry point for template.app
 import { bootstrapApplication } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withRouterConfig } from '@angular/router';
 import {
   getStandardSneatProviders,
   provideAppInfo,
@@ -40,7 +40,10 @@ bootstrapApplication(App, {
     // "School Portal" matches the product brand shown in the page header and
     // the school-portal.app domain — "Schoolus.app" was the old internal name.
     provideAppInfo({ appId: 'schoolus' as SneatApp, appTitle: 'School Portal' }),
-    provideRouter([...appRoutes, ...authRoutes]),
+    // A canceled Back during sign-in must keep the original history entry.
+    provideRouter([...appRoutes, ...authRoutes], withRouterConfig({
+      canceledNavigationResolution: 'computed',
+    })),
     provideRolesByType(undefined),
   ],
 }).catch((err) => console.error(err));
