@@ -35,6 +35,36 @@ const why = [
 ---
 
 <BaseLayout>
+  <script type="application/ld+json" set:html={JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "School Portal",
+        "url": "https://school-portal.app/",
+        "publisher": {
+          "@id": "https://sneat.co/#organization"
+        }
+      },
+      {
+        "@type": "Organization",
+        "name": "Sneat Co.",
+        "url": "https://sneat.co",
+        "@id": "https://sneat.co/#organization"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "School Portal",
+        "url": "https://school-portal.app/",
+        "publisher": {
+          "@id": "https://sneat.co/#organization"
+        },
+        "description": "School Portal is school management software for small academies — your teachers, students and parents, the groups you teach them in, and your weekly lesson schedule, in one place you can open on any phone.",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Web"
+      }
+    ]
+  })} />
   <!-- Hero -->
   <section class="hero">
     <div class="container">
