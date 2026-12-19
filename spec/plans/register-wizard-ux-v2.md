@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Draft
 ---
 # Plan: Registration wizard UX v2
@@ -189,4 +189,4 @@ unauthenticated pattern already used by `smoke.spec.ts`.
   paymentus backend, outside this repository.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

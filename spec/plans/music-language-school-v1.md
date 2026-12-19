@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Blocked
 ---
 # Plan: Music & language school v1
@@ -1205,4 +1205,7 @@ actually live in production, not merely built and reviewed.
 Evidence: PR #25, PR #24, PR #23, Groups phase B (wb worktree
 `groups-phase-b`), PR #38 (OQ4, wb worktree `oq4-lessons`), PR #39 (Task 10,
 wb worktree `schoolus-task-10`, merged `ab4c273`)
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*
+
+---
+*This document follows the https://specscore.org/plan-specification*
