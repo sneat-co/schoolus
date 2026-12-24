@@ -1,6 +1,22 @@
 # School Portal
 
-School Portal helps small academies manage people, groups, and schedules.
+> School Portal is school management software for small academies — language, music and tutoring schools. It keeps rosters of teachers, students and parents, the groups they are taught in, and the weekly lesson schedule in one place that works on any phone. Staff sign-in is available today; family sign-in is coming. Free to start.
 
-- Home: https://school-portal.app/
-- Tech stack: https://school-portal.app/about/tech-stack/
+School Portal is built on the Sneat platform by Sneat Co.
+
+## Pages
+
+- [Home](https://school-portal.app/): School Portal overview — how it works, who signs in, features and pricing.
+- [Language school software](https://school-portal.app/language-school-software/): School Portal for language academies — teachers and students, levels and class groups, weekly timetable.
+- [Music school software](https://school-portal.app/music-school-software/): School Portal for music academies — teachers and pupils, ensembles and groups, weekly lesson schedule.
+- [Tutoring software](https://school-portal.app/tutoring-software/): School Portal for tutoring centres — tutors and learners, groups, weekly session schedule.
+- [Tech stack](https://school-portal.app/about/tech-stack/): How School Portal is built (Astro website, Angular/Ionic app, Sneat school spaces, DALgo).
+
+## Legal
+
+- [Privacy Policy](https://school-portal.app/en/privacy/): School Portal uses the shared Sneat.co Privacy Policy.
+- [Terms of Service](https://school-portal.app/en/terms/): School Portal uses the shared Sneat.co Terms of Service.
+
+## App
+
+- [Sign in](https://school-portal.app/login): School Portal login for staff.
