@@ -9,7 +9,7 @@
 // Angular's hashed JS/CSS and `assets/` do not collide with Astro's `_astro/`.
 //
 // Run AFTER `astro build` (writes dist/) and the app build (writes browser/).
-import { access, cp, readFile, rename } from 'node:fs/promises';
+import { access, cp, readFile, rename, writeFile } from 'node:fs/promises';
 import { sep } from 'node:path';
 
 // This template is a single Nx workspace: the app builds to
@@ -60,3 +60,21 @@ console.log(
   'Assembled Angular app into landing dist (SPA shell: dist/index.html, ' +
     'landing home: dist/landing.html).',
 );
+
+// /login gets its own copy of the SPA shell whose static <title> is the login
+// title, so crawlers (and link previews) see "School Portal Login — Sign in"
+// before any JavaScript runs. public/_redirects rewrites /login and /login/ to
+// /login-shell. It is an extensionless file on purpose: a login.html target
+// answers 307 under Cloudflare's html_handling, and a login/index.html would
+// move /login to /login/. The shell is otherwise identical (same hashed
+// bundles, same <base href="/">), so the Angular app boots exactly as before.
+const LOGIN_TITLE = 'School Portal Login — Sign in';
+const shell = await readFile(DIST + '/index.html', 'utf8');
+if (!/<title>[^<]*<\/title>/.test(shell)) {
+  throw new Error('App shell dist/index.html has no <title> to replace for /login.');
+}
+await writeFile(
+  DIST + '/login-shell',
+  shell.replace(/<title>[^<]*<\/title>/, '<title>' + LOGIN_TITLE + '</title>'),
+);
+console.log('Wrote login shell dist/login-shell (<title>' + LOGIN_TITLE + '</title>).');

@@ -1,0 +1,26 @@
+# Response headers for Cloudflare Workers static assets.
+# https://developers.cloudflare.com/workers/static-assets/headers/
+#
+# Auth / registration utility routes are served by the Angular SPA shell
+# (assets.not_found_handling = "single-page-application") and were being indexed
+# under the shell's old title. Keep them out of search results. /login is
+# deliberately NOT listed: it is the one public login page.
+/register/start
+  X-Robots-Tag: noindex, nofollow
+/register/start/
+  X-Robots-Tag: noindex, nofollow
+/sso
+  X-Robots-Tag: noindex, nofollow
+/sso/
+  X-Robots-Tag: noindex, nofollow
+/sso/*
+  X-Robots-Tag: noindex, nofollow
+
+# dist/login-shell is extensionless, so Cloudflare sends it without a Content-Type.
+/login
+  Content-Type: text/html; charset=utf-8
+/login/
+  Content-Type: text/html; charset=utf-8
+/login-shell
+  Content-Type: text/html; charset=utf-8
+  X-Robots-Tag: noindex

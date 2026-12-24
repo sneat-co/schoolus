@@ -1,4 +1,5 @@
 import { Route } from '@angular/router';
+import { loginAuthRoute } from '@sneat/auth-ui';
 import { sneatAuthGuard } from '@sneat/auth-core';
 import type { RegisterSignInPageComponent } from './register/register-sign-in-page.component';
 
@@ -100,6 +101,14 @@ export const appRoutes: Route[] = [
         data: { title: 'Welcome' },
       },
     ],
+  },
+  {
+    // The one public login page. Same component as the shared @sneat/auth-ui
+    // login route (spread later via authRoutes in main.ts; first match wins), plus a route title so the
+    // document title reads "School Portal Login - Sign in @ School Portal"
+    // instead of the bare app title once the SPA has rendered.
+    ...loginAuthRoute,
+    data: { title: 'School Portal Login — Sign in' },
   },
   {
     // sneat-auth-menu-item navigates here on sign-out; mirror sneat-app and

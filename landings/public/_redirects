@@ -25,3 +25,13 @@
 # Legacy /pwa/* -> root-mounted route.
 /pwa            /                                     301
 /pwa/*          /:splat                               301
+
+# --- Login shell --------------------------------------------------------------
+# /login (the app's one login page) is served its own copy of the SPA shell,
+# dist/login-shell, written by scripts/assemble-app.mjs with the static title
+# "School Portal Login - Sign in". Same app, same bundles; only <title> differs.
+# The target is extensionless because /login.html answers 307 under
+# html_handling. Angular routes are unaffected: every other path still falls
+# through to the SPA shell dist/index.html.
+/login          /login-shell                          200
+/login/         /login-shell                          200

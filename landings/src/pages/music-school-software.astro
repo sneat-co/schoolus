@@ -1,11 +1,81 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+
+// JSON-LD for this page. Mirrors the visible <title>/description; no visible copy changes.
+const schema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://sneat.co/#organization",
+      "name": "Sneat Co.",
+      "url": "https://sneat.co"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://school-portal.app/#website",
+      "name": "School Portal",
+      "url": "https://school-portal.app/",
+      "publisher": {
+        "@id": "https://sneat.co/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://school-portal.app/music-school-software/#webpage",
+      "url": "https://school-portal.app/music-school-software/",
+      "name": "Music school software — School Portal for music academies",
+      "description": "Music school software for small academies: rosters of teachers and pupils, ensembles and groups, and your weekly lesson schedule. Staff sign-in today, family sign-in coming. Free to start.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://school-portal.app/#website"
+      },
+      "about": {
+        "@id": "https://school-portal.app/#software"
+      },
+      "breadcrumb": {
+        "@id": "https://school-portal.app/music-school-software/#breadcrumb"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://school-portal.app/#software",
+      "name": "School Portal",
+      "url": "https://school-portal.app/",
+      "applicationCategory": "EducationalApplication",
+      "operatingSystem": "Web",
+      "publisher": {
+        "@id": "https://sneat.co/#organization"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://school-portal.app/music-school-software/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://school-portal.app/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Music school software",
+          "item": "https://school-portal.app/music-school-software/"
+        }
+      ]
+    }
+  ]
+};
 ---
 
 <BaseLayout
   title="Music school software — School Portal for music academies"
   description="Music school software for small academies: rosters of teachers and pupils, ensembles and groups, and your weekly lesson schedule. Staff sign-in today, family sign-in coming. Free to start."
 >
+  <!-- Structured data: Organization (Sneat Co.), WebSite, WebPage, SoftwareApplication, BreadcrumbList -->
+  <script type="application/ld+json" set:html={JSON.stringify(schema)} />
   <!-- Hero -->
   <section class="hero">
     <div class="container">
