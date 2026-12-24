@@ -11,7 +11,7 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
 const DIST = new URL('../dist/', import.meta.url).pathname;
-const SITE = 'https://school-portal.app';
+const SITE_HOST = 'school-portal.app';
 
 async function walk(dir) {
   const out = [];
@@ -48,7 +48,12 @@ for (const f of htmlToScan) {
   const html = await readFile(f, 'utf8');
   for (const m of html.matchAll(/\shref=(["'])(.*?)\1/g)) {
     let href = m[2].replace(/&amp;/g, '&');
-    if (href.startsWith(SITE)) href = href.slice(SITE.length) || '/';
+    if (/^https?:\/\//i.test(href)) {
+      let u;
+      try { u = new URL(href); } catch { continue; }
+      if (u.host !== SITE_HOST) continue; // external
+      href = u.pathname + u.hash;
+    }
     if (!href.startsWith('/') || href.startsWith('//')) continue;
     const path = href.split(/[?#]/)[0];
     if (path === '/' || path.endsWith('/')) continue;
